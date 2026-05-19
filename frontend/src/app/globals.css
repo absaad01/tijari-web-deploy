@@ -1,0 +1,25 @@
+@import "tailwindcss";
+:root {
+  --deep-navy: #0f172a;
+  --growth-green: #10b981;
+  --paper-white: #f8fafc;
+  --electric-blue: #3b82f6;
+
+  --midnight-slate: #020617;
+  --elevated-navy: #1e293b;
+  --warning-amber: #f59e0b;
+  --ghost-white: #f8fafc;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #020617;
+}
+
+::selection {
+  background: rgba(16, 185, 129, 0.35);
+  color: #f8fafc;
+}
