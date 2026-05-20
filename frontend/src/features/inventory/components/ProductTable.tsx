@@ -146,10 +146,10 @@ export function ProductTable({ products }: ProductTableProps) {
               </div>
             </div>
 
-            <div className="mt-4 flex gap-2">
+            <div className="mt-4 grid grid-cols-2 gap-2">
               <Link
                 href={`/dashboard/inventory/${product.id}/edit`}
-                className="flex-1 rounded-xl border border-white/10 px-3 py-3 text-center text-xs font-bold text-slate-200"
+                className="rounded-xl border border-white/10 px-3 py-3 text-center text-xs font-bold text-slate-200"
               >
                 Edit
               </Link>

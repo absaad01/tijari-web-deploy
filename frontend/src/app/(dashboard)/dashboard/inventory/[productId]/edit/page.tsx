@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { EditProductForm } from "@/app/features/inventory/components/EditProductForm";
+import { EditProductForm } from "@/features/inventory/components/EditProductForm";
 import type { Product } from "@/types/product.types";
 
 export default async function EditProductPage({
