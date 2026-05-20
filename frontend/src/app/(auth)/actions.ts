@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isEmail, normalizeNigerianPhone } from "@/lib/phone";
+import { ensureBusinessOnboarding } from "@/services/onboarding.service";
 
 export type AuthActionState = {
   error?: string;
@@ -25,10 +26,9 @@ const signInSchema = z.object({
   identifier: z.string().min(3, "Enter your email address or phone number."),
   password: z.string().min(1, "Password is required."),
 });
-
 export async function signUpAction(
   _prevState: AuthActionState,
-  formData: FormData
+  formData: FormData,
 ): Promise<AuthActionState> {
   const parsed = signUpSchema.safeParse({
     fullName: formData.get("fullName"),
@@ -62,28 +62,56 @@ export async function signUpAction(
   const supabase = await createClient();
   const origin = (await headers()).get("origin");
 
-  const { data, error } = await supabase.auth.signUp({
-    email: email.toLowerCase(),
-    password,
-    options: {
-      emailRedirectTo: `${origin}/auth/callback`,
-      data: {
-        full_name: fullName,
-        business_name: businessName,
-        phone,
-      },
-    },
-  });
+  let signUpResult: Awaited<ReturnType<typeof supabase.auth.signUp>>;
 
-  if (error) {
+  try {
+    signUpResult = await supabase.auth.signUp({
+      email: email.toLowerCase(),
+      password,
+      options: {
+        emailRedirectTo: `${origin}/auth/callback`,
+        data: {
+          full_name: fullName,
+          business_name: businessName,
+          phone,
+        },
+      },
+    });
+  } catch {
     return {
-      error: error.message,
+      error:
+        "Could not connect to authentication service. Check your Supabase environment variables.",
     };
+  }
+
+  if (signUpResult.error) {
+    return {
+      error: signUpResult.error.message,
+    };
+  }
+
+  if (signUpResult.data.user?.id) {
+    try {
+      await ensureBusinessOnboarding({
+        userId: signUpResult.data.user.id,
+        fullName,
+        businessName,
+        email,
+        phone,
+      });
+    } catch (error) {
+      return {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Account created, but business setup failed.",
+      };
+    }
   }
 
   revalidatePath("/", "layout");
 
-  if (data.session) {
+  if (signUpResult.data.session) {
     redirect("/dashboard");
   }
 
@@ -95,7 +123,7 @@ export async function signUpAction(
 
 export async function signInAction(
   _prevState: AuthActionState,
-  formData: FormData
+  formData: FormData,
 ): Promise<AuthActionState> {
   const parsed = signInSchema.safeParse({
     identifier: formData.get("identifier"),
@@ -119,37 +147,62 @@ export async function signInAction(
       phone = normalizeNigerianPhone(identifier);
     } catch {
       return {
-        error: "Invalid email address or phone number.",
+        error: "Enter a valid email address or Nigerian phone number.",
       };
     }
 
-    const adminSupabase = createAdminClient();
+    let profileResult;
 
-    const { data: profile, error: profileError } = await adminSupabase
-      .from("profiles")
-      .select("email")
-      .eq("phone", phone)
-      .maybeSingle();
+    try {
+      const adminSupabase = createAdminClient();
 
-    if (profileError || !profile?.email) {
+      profileResult = await adminSupabase
+        .from("profiles")
+        .select("email, phone, full_name")
+        .eq("phone", phone)
+        .maybeSingle();
+    } catch {
       return {
-        error: "Invalid login details.",
+        error:
+          "Could not check phone login. Confirm SUPABASE_SECRET_KEY is correct.",
       };
     }
 
-    loginEmail = profile.email.toLowerCase();
+    if (profileResult.error) {
+      return {
+        error: `Phone lookup failed: ${profileResult.error.message}`,
+      };
+    }
+
+    if (!profileResult.data?.email) {
+      return {
+        error:
+          "No account found with this phone number. Try logging in with your email.",
+      };
+    }
+
+    loginEmail = profileResult.data.email.toLowerCase();
   }
 
   const supabase = await createClient();
 
-  const { error } = await supabase.auth.signInWithPassword({
-    email: loginEmail,
-    password,
-  });
+  let loginResult;
 
-  if (error) {
+  try {
+    loginResult = await supabase.auth.signInWithPassword({
+      email: loginEmail,
+      password,
+    });
+  } catch {
     return {
-      error: "Invalid login details.",
+      error:
+        "Could not connect to authentication service. Check Supabase environment variables.",
+    };
+  }
+
+  if (loginResult.error) {
+    return {
+      error: loginResult.error.message,
     };
   }
 

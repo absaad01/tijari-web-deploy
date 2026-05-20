@@ -11,20 +11,17 @@ export default async function DashboardLayout({
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select(
-      `
-      id,
-      full_name,
-      role,
-      business:businesses (
-        id,
-        name,
-        plan
-      )
-    `,
-    )
+    .select("id, full_name, role, business_id")
     .eq("id", userId)
     .single();
+
+  const { data: business } = profile?.business_id
+    ? await supabase
+        .from("businesses")
+        .select("id, name, plan")
+        .eq("id", profile.business_id)
+        .single()
+    : { data: null };
 
   return (
     <div className="min-h-screen bg-[#020617] text-white">
@@ -34,18 +31,20 @@ export default async function DashboardLayout({
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#10B981] text-sm font-black text-[#020617]">
               TJ
             </div>
+
             <div>
               <p className="text-sm font-black leading-none">Tijari</p>
               <p className="mt-1 text-xs text-slate-400">
-                {profile?.business?.name ?? "Business Workspace"}
+                {business?.name ?? "Business Workspace"}
               </p>
             </div>
           </Link>
 
           <div className="flex items-center gap-3">
             <span className="hidden rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-bold uppercase tracking-wide text-emerald-300 sm:inline-flex">
-              {profile?.business?.plan ?? "free"}
+              {business?.plan ?? "free"}
             </span>
+
             <LogoutButton />
           </div>
         </div>

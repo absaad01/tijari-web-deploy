@@ -5,22 +5,19 @@ export default async function DashboardPage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select(
-      `
-      full_name,
-      role,
-      business:businesses (
-        id,
-        name,
-        plan,
-        created_at
-      )
-    `,
-    )
+    .select("id, full_name, phone, role, business_id")
     .eq("id", userId)
     .single();
 
-  const businessId = profile?.business?.id;
+  const { data: business } = profile?.business_id
+    ? await supabase
+        .from("businesses")
+        .select("id, name, phone, plan, created_at")
+        .eq("id", profile.business_id)
+        .single()
+    : { data: null };
+
+  const businessId = business?.id;
 
   const { data: subscription } = businessId
     ? await supabase
@@ -73,18 +70,25 @@ export default async function DashboardPage() {
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-4">
         <div className="rounded-3xl border border-white/10 bg-[#1E293B]/70 p-5">
           <p className="text-sm text-slate-400">Business</p>
           <p className="mt-2 text-2xl font-black">
-            {profile?.business?.name ?? "Not found"}
+            {business?.name ?? "Not found"}
+          </p>
+        </div>
+
+        <div className="rounded-3xl border border-white/10 bg-[#1E293B]/70 p-5">
+          <p className="text-sm text-slate-400">Phone</p>
+          <p className="mt-2 text-2xl font-black">
+            {profile?.phone ?? business?.phone ?? "Not added"}
           </p>
         </div>
 
         <div className="rounded-3xl border border-white/10 bg-[#1E293B]/70 p-5">
           <p className="text-sm text-slate-400">Current Plan</p>
           <p className="mt-2 text-2xl font-black uppercase">
-            {subscription?.plan ?? "free"}
+            {subscription?.plan ?? business?.plan ?? "free"}
           </p>
         </div>
 
@@ -145,7 +149,10 @@ export default async function DashboardPage() {
               key={label as string}
               className="flex items-center justify-between rounded-2xl bg-[#020617]/70 p-4"
             >
-              <span className="font-semibold text-slate-200">{label}</span>
+              <span className="font-semibold text-slate-200">
+                {label as string}
+              </span>
+
               <span
                 className={`rounded-full px-3 py-1 text-xs font-black ${
                   enabled
