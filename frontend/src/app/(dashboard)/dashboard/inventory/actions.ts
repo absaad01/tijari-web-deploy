@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { productSchema } from "@/app/features/inventory/schemas/product.schema";
+import { productSchema } from "@/features/inventory/schemas/product.schema";
 
 export type InventoryActionState = {
   error?: string;

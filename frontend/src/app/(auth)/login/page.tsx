@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { AuthShell } from "@/app/features/auth/components/AuthShell";
-import { LoginForm } from "@/app/features/auth/components/LoginForm";
+import { AuthShell } from "@/features/auth/components/AuthShell";
+import { LoginForm } from "@/features/auth/components/LoginForm";
 
 export default async function LoginPage() {
   const supabase = await createClient();
