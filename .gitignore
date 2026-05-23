@@ -1,0 +1,14 @@
+# Dependency directories
+node_modules/
+
+# Production builds
+dist/
+build/
+
+# Environment secrets (crucial to protect your keys!)
+.env
+.env.local
+
+# Logs
+*.log
+npm-debug.log*

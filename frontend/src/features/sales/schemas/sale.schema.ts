@@ -1,0 +1,17 @@
+import { z } from "zod";
+
+export const saleItemSchema = z.object({
+  product_id: z.string().uuid("Invalid product selected."),
+  quantity: z.coerce
+    .number()
+    .int("Quantity must be a whole number.")
+    .min(1, "Quantity must be at least 1."),
+  selling_price: z.coerce.number().min(0, "Selling price cannot be negative."),
+});
+
+export const saleSchema = z.object({
+  payment_status: z.enum(["paid", "pending"]),
+  items: z.array(saleItemSchema).min(1, "Add at least one item to the sale."),
+});
+
+export type SaleSchema = z.infer<typeof saleSchema>;
