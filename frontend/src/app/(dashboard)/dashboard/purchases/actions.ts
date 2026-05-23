@@ -62,3 +62,22 @@ export async function createPurchaseAction(
     message: "Stock-in recorded successfully.",
   };
 }
+
+export async function softDeleteStockInAction(
+  purchaseItemId: string,
+): Promise<void> {
+  const supabase = await requireSignedInSupabase();
+
+  const { error } = await supabase.rpc("soft_delete_stock_in", {
+    p_purchase_item_id: purchaseItemId,
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  revalidatePath("/dashboard/purchases");
+  revalidatePath("/dashboard/purchases/deleted");
+  revalidatePath("/dashboard/inventory");
+  revalidatePath("/dashboard");
+}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { CreatePurchaseForm } from "@/features/purchases/components/CreatePurchaseForm";
 import { PurchaseHistory } from "@/features/purchases/components/PurchaseHistory";
@@ -26,17 +27,26 @@ export default async function PurchasesPage() {
         .order("name", { ascending: true })
     : { data: null };
 
-  const { data: purchases } = businessId
+  const { data: activePurchases } = businessId
     ? await supabase
         .from("purchase_items")
         .select("*")
         .eq("business_id", businessId)
+        .eq("is_deleted", false)
         .order("created_at", { ascending: false })
         .limit(50)
     : { data: null };
 
+  const { data: deletedPurchases } = businessId
+    ? await supabase
+        .from("purchase_items")
+        .select("id, quantity")
+        .eq("business_id", businessId)
+        .eq("is_deleted", true)
+    : { data: null };
+
   const activeProducts = (products ?? []) as PurchaseFormProduct[];
-  const recentPurchases = (purchases ?? []) as PurchaseHistoryItem[];
+  const recentPurchases = (activePurchases ?? []) as PurchaseHistoryItem[];
 
   const totalRecentStockIn = recentPurchases.reduce(
     (sum, item) => sum + item.quantity,
@@ -45,6 +55,11 @@ export default async function PurchasesPage() {
 
   const totalRecentCost = recentPurchases.reduce(
     (sum, item) => sum + Number(item.total_cost),
+    0,
+  );
+
+  const totalDeletedUnits = (deletedPurchases ?? []).reduce(
+    (sum, item) => sum + Number(item.quantity),
     0,
   );
 
@@ -66,7 +81,7 @@ export default async function PurchasesPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-white/10 bg-[#020617]/70 px-4 py-3">
               <p className="text-xs text-slate-400">Recent Units Added</p>
               <p className="mt-1 text-xl font-black text-white">
@@ -80,6 +95,16 @@ export default async function PurchasesPage() {
                 ₦{totalRecentCost.toLocaleString("en-NG")}
               </p>
             </div>
+
+            <Link
+              href="/dashboard/purchases/deleted"
+              className="rounded-2xl border border-red-400/20 bg-red-400/10 px-4 py-3 transition hover:bg-red-400/15"
+            >
+              <p className="text-xs text-red-200">Deleted Units</p>
+              <p className="mt-1 text-xl font-black text-red-300">
+                {totalDeletedUnits}
+              </p>
+            </Link>
           </div>
         </div>
       </div>

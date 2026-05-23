@@ -1,7 +1,12 @@
 import type { PurchaseHistoryItem } from "@/types/purchase.types";
+import { StockInDeleteButton } from "./StockInDeleteButton";
 
 type PurchaseHistoryProps = {
   purchases: PurchaseHistoryItem[];
+  title?: string;
+  subtitle?: string;
+  showDeleteAction?: boolean;
+  deletedView?: boolean;
 };
 
 function formatCurrency(value: number) {
@@ -19,15 +24,25 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-export function PurchaseHistory({ purchases }: PurchaseHistoryProps) {
+export function PurchaseHistory({
+  purchases,
+  title = "Recent Stock-In",
+  subtitle = "Latest products added to inventory.",
+  showDeleteAction = true,
+  deletedView = false,
+}: PurchaseHistoryProps) {
   if (purchases.length === 0) {
     return (
       <div className="rounded-3xl border border-dashed border-white/10 bg-[#1E293B]/50 p-8 text-center">
         <h2 className="text-xl font-black text-white">
-          No stock-in records yet
+          {deletedView
+            ? "No deleted stock-in records"
+            : "No stock-in records yet"}
         </h2>
         <p className="mt-2 text-slate-400">
-          Purchases you record will appear here.
+          {deletedView
+            ? "Deleted stock-in records will appear here."
+            : "Purchases you record will appear here."}
         </p>
       </div>
     );
@@ -36,26 +51,31 @@ export function PurchaseHistory({ purchases }: PurchaseHistoryProps) {
   return (
     <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#1E293B]/70">
       <div className="border-b border-white/10 p-5">
-        <h2 className="text-xl font-black text-white">Recent Stock-In</h2>
-        <p className="mt-1 text-sm text-slate-400">
-          Latest products added to inventory.
-        </p>
+        <h2 className="text-xl font-black text-white">{title}</h2>
+        <p className="mt-1 text-sm text-slate-400">{subtitle}</p>
       </div>
 
       <div className="hidden overflow-x-auto lg:block">
-        <table className="w-full min-w-[800px] text-left">
+        <table className="w-full min-w-225 text-left">
           <thead className="border-b border-white/10 bg-[#020617]/70">
             <tr>
-              {["Product", "SKU", "Quantity", "Unit Cost", "Total", "Date"].map(
-                (head) => (
-                  <th
-                    key={head}
-                    className="px-5 py-4 text-xs font-black uppercase tracking-wide text-slate-400"
-                  >
-                    {head}
-                  </th>
-                ),
-              )}
+              {[
+                "Product",
+                "SKU",
+                "Quantity",
+                "Unit Cost",
+                "Total",
+                deletedView ? "Deleted At" : "Date",
+                "Status",
+                ...(showDeleteAction ? ["Actions"] : []),
+              ].map((head) => (
+                <th
+                  key={head}
+                  className="px-5 py-4 text-xs font-black uppercase tracking-wide text-slate-400"
+                >
+                  {head}
+                </th>
+              ))}
             </tr>
           </thead>
 
@@ -83,8 +103,30 @@ export function PurchaseHistory({ purchases }: PurchaseHistoryProps) {
                 </td>
 
                 <td className="px-5 py-4 text-sm text-slate-400">
-                  {formatDate(purchase.created_at)}
+                  {formatDate(
+                    deletedView && purchase.deleted_at
+                      ? purchase.deleted_at
+                      : purchase.created_at,
+                  )}
                 </td>
+
+                <td className="px-5 py-4">
+                  {deletedView ? (
+                    <span className="rounded-full border border-red-400/30 bg-red-400/10 px-3 py-1 text-xs font-black text-red-300">
+                      Deleted
+                    </span>
+                  ) : (
+                    <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-black text-emerald-300">
+                      Active
+                    </span>
+                  )}
+                </td>
+
+                {showDeleteAction && (
+                  <td className="px-5 py-4">
+                    <StockInDeleteButton purchaseItemId={purchase.id} />
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -107,12 +149,23 @@ export function PurchaseHistory({ purchases }: PurchaseHistoryProps) {
                 </p>
               </div>
 
-              <span className="shrink-0 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-black text-emerald-300">
-                +{purchase.quantity}
+              <span
+                className={`shrink-0 rounded-full border px-3 py-1 text-xs font-black ${
+                  deletedView
+                    ? "border-red-400/30 bg-red-400/10 text-red-300"
+                    : "border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
+                }`}
+              >
+                {deletedView ? "Deleted" : `+${purchase.quantity}`}
               </span>
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <p className="text-slate-500">Quantity</p>
+                <p className="font-bold text-slate-200">+{purchase.quantity}</p>
+              </div>
+
               <div>
                 <p className="text-slate-500">Unit cost</p>
                 <p className="font-bold text-slate-200">
@@ -126,11 +179,26 @@ export function PurchaseHistory({ purchases }: PurchaseHistoryProps) {
                   {formatCurrency(purchase.total_cost)}
                 </p>
               </div>
+
+              <div>
+                <p className="text-slate-500">
+                  {deletedView ? "Deleted" : "Recorded"}
+                </p>
+                <p className="font-bold text-slate-200">
+                  {formatDate(
+                    deletedView && purchase.deleted_at
+                      ? purchase.deleted_at
+                      : purchase.created_at,
+                  )}
+                </p>
+              </div>
             </div>
 
-            <p className="mt-4 text-xs text-slate-500">
-              {formatDate(purchase.created_at)}
-            </p>
+            {showDeleteAction && (
+              <div className="mt-4">
+                <StockInDeleteButton purchaseItemId={purchase.id} />
+              </div>
+            )}
           </article>
         ))}
       </div>

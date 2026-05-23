@@ -8,6 +8,8 @@ export type PurchaseHistoryItem = {
   quantity: number;
   cost_price: number;
   total_cost: number;
+  is_deleted: boolean;
+  deleted_at: string | null;
   created_at: string;
 };
 
