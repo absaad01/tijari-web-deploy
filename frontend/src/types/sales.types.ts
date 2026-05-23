@@ -21,6 +21,8 @@ export type SaleHistoryItem = {
   business_id: string;
   sale_number: string;
   payment_status: "paid" | "pending";
+  customer_name: string | null;
+  customer_phone: string | null;
   total_amount: number;
   total_profit: number;
   is_deleted: boolean;

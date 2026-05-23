@@ -173,6 +173,31 @@ export function CreateSaleForm({ products }: CreateSaleFormProps) {
 
       <input type="hidden" name="items" value={JSON.stringify(salePayload)} />
 
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="mb-2 block text-sm font-bold text-slate-200">
+            Customer name <span className="text-slate-500">(optional)</span>
+          </label>
+          <input
+            name="customer_name"
+            placeholder="Customer name"
+            className="w-full rounded-xl border border-white/10 bg-[#020617] px-4 py-3 text-white outline-none placeholder:text-slate-500 focus:border-[#10B981]"
+          />
+        </div>
+
+        <div>
+          <label className="mb-2 block text-sm font-bold text-slate-200">
+            Customer phone <span className="text-slate-500">(optional)</span>
+          </label>
+          <input
+            name="customer_phone"
+            type="tel"
+            placeholder="08012345678"
+            className="w-full rounded-xl border border-white/10 bg-[#020617] px-4 py-3 text-white outline-none placeholder:text-slate-500 focus:border-[#10B981]"
+          />
+        </div>
+      </div>
+
       <div className="mt-5 space-y-4">
         <div>
           <label className="mb-2 block text-sm font-bold text-slate-200">

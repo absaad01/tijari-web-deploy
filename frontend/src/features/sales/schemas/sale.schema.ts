@@ -11,6 +11,8 @@ export const saleItemSchema = z.object({
 
 export const saleSchema = z.object({
   payment_status: z.enum(["paid", "pending"]),
+  customer_name: z.string().optional(),
+  customer_phone: z.string().optional(),
   items: z.array(saleItemSchema).min(1, "Add at least one item to the sale."),
 });
 

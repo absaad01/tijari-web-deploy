@@ -1,5 +1,6 @@
 import type { SaleHistoryItem } from "@/types/sales.types";
 import { VoidSaleButton } from "./VoidSaleButton";
+import Link from "next/link";
 
 type SalesHistoryProps = {
   sales: SaleHistoryItem[];
@@ -125,7 +126,16 @@ export function SalesHistory({
 
                 {showVoidAction && (
                   <td className="px-5 py-4">
-                    <VoidSaleButton saleId={sale.id} />
+                    <div className="flex items-center gap-2">
+                      <Link
+                        href={`/dashboard/sales/${sale.id}/receipt`}
+                        className="rounded-xl border border-white/10 px-3 py-3 text-xs font-bold text-slate-200 transition hover:bg-white/10"
+                      >
+                        Receipt
+                      </Link>
+
+                      <VoidSaleButton saleId={sale.id} />
+                    </div>
                   </td>
                 )}
               </tr>
@@ -182,7 +192,14 @@ export function SalesHistory({
             </div>
 
             {showVoidAction && (
-              <div className="mt-4">
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <Link
+                  href={`/dashboard/sales/${sale.id}/receipt`}
+                  className="rounded-xl border border-white/10 px-3 py-3 text-center text-xs font-bold text-slate-200"
+                >
+                  Receipt
+                </Link>
+
                 <VoidSaleButton saleId={sale.id} />
               </div>
             )}
