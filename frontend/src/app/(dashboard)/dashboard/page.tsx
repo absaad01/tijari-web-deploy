@@ -1,4 +1,144 @@
 import { requireUser } from "@/lib/auth";
+import { DashboardOverview } from "@/features/dashboard/components/DashboardOverview";
+import type {
+  DashboardLowStockProduct,
+  DashboardMetrics,
+  DashboardPlanUsage,
+  DashboardPreferences,
+  DashboardRecentPurchase,
+  DashboardRecentSale,
+  DashboardTrendPoint,
+} from "@/types/dashboard.types";
+
+type ProductRow = {
+  id: string;
+  name: string;
+  sku: string | null;
+  quantity: number;
+  cost_price: number;
+  low_stock_threshold: number;
+};
+
+type SaleRow = {
+  id: string;
+  sale_number: string;
+  payment_status: "paid" | "pending";
+  total_amount: number;
+  total_profit: number;
+  created_at: string;
+};
+
+type SaleItemRow = {
+  quantity: number;
+  created_at: string;
+};
+
+type PurchaseItemRow = {
+  id: string;
+  product_name: string;
+  quantity: number;
+  total_cost: number;
+  created_at: string;
+};
+
+function startOfToday() {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  return date;
+}
+
+function startOfWeek() {
+  const date = startOfToday();
+  const day = date.getDay();
+  const diff = day === 0 ? 6 : day - 1;
+  date.setDate(date.getDate() - diff);
+  return date;
+}
+
+function startOfMonth() {
+  const date = new Date();
+  date.setDate(1);
+  date.setHours(0, 0, 0, 0);
+  return date;
+}
+
+function isAfterDate(value: string, date: Date) {
+  return new Date(value).getTime() >= date.getTime();
+}
+
+function buildMetrics(
+  sales: SaleRow[],
+  saleItems: SaleItemRow[],
+  purchases: PurchaseItemRow[],
+  startDate: Date,
+) {
+  const periodSales = sales.filter((sale) =>
+    isAfterDate(sale.created_at, startDate),
+  );
+  const periodSaleItems = saleItems.filter((item) =>
+    isAfterDate(item.created_at, startDate),
+  );
+  const periodPurchases = purchases.filter((purchase) =>
+    isAfterDate(purchase.created_at, startDate),
+  );
+
+  return {
+    revenue: periodSales.reduce(
+      (sum, sale) => sum + Number(sale.total_amount),
+      0,
+    ),
+    profit: periodSales.reduce(
+      (sum, sale) => sum + Number(sale.total_profit),
+      0,
+    ),
+    purchasesCost: periodPurchases.reduce(
+      (sum, purchase) => sum + Number(purchase.total_cost),
+      0,
+    ),
+    salesCount: periodSales.length,
+    purchaseCount: periodPurchases.length,
+    unitsSold: periodSaleItems.reduce(
+      (sum, item) => sum + Number(item.quantity),
+      0,
+    ),
+    unitsBought: periodPurchases.reduce(
+      (sum, item) => sum + Number(item.quantity),
+      0,
+    ),
+  };
+}
+
+function buildTrend(sales: SaleRow[]): DashboardTrendPoint[] {
+  const points: DashboardTrendPoint[] = [];
+
+  for (let index = 6; index >= 0; index--) {
+    const date = new Date();
+    date.setDate(date.getDate() - index);
+    date.setHours(0, 0, 0, 0);
+
+    const nextDate = new Date(date);
+    nextDate.setDate(date.getDate() + 1);
+
+    const daySales = sales.filter((sale) => {
+      const saleDate = new Date(sale.created_at);
+      return saleDate >= date && saleDate < nextDate;
+    });
+
+    points.push({
+      label: date.toLocaleDateString("en-NG", { weekday: "short" }),
+      revenue: daySales.reduce(
+        (sum, sale) => sum + Number(sale.total_amount),
+        0,
+      ),
+      profit: daySales.reduce(
+        (sum, sale) => sum + Number(sale.total_profit),
+        0,
+      ),
+    });
+  }
+
+  return points;
+}
 
 export default async function DashboardPage() {
   const { supabase, userId } = await requireUser();
@@ -9,15 +149,15 @@ export default async function DashboardPage() {
     .eq("id", userId)
     .single();
 
-  const { data: business } = profile?.business_id
+  const businessId = profile?.business_id;
+
+  const { data: business } = businessId
     ? await supabase
         .from("businesses")
         .select("id, name, phone, plan, created_at")
-        .eq("id", profile.business_id)
+        .eq("id", businessId)
         .single()
     : { data: null };
-
-  const businessId = business?.id;
 
   const { data: subscription } = businessId
     ? await supabase
@@ -53,119 +193,102 @@ export default async function DashboardPage() {
         .single()
     : { data: null };
 
+  const { data: products } = businessId
+    ? await supabase
+        .from("products")
+        .select("id, name, sku, quantity, cost_price, low_stock_threshold")
+        .eq("business_id", businessId)
+        .eq("is_deleted", false)
+    : { data: null };
+
+  const monthStart = startOfMonth().toISOString();
+
+  const { data: sales } = businessId
+    ? await supabase
+        .from("sales")
+        .select(
+          "id, sale_number, payment_status, total_amount, total_profit, created_at",
+        )
+        .eq("business_id", businessId)
+        .eq("is_deleted", false)
+        .gte("created_at", monthStart)
+        .order("created_at", { ascending: false })
+    : { data: null };
+
+  const { data: saleItems } = businessId
+    ? await supabase
+        .from("sale_items")
+        .select("quantity, created_at")
+        .eq("business_id", businessId)
+        .eq("is_deleted", false)
+        .gte("created_at", monthStart)
+    : { data: null };
+
+  const { data: purchases } = businessId
+    ? await supabase
+        .from("purchase_items")
+        .select("id, product_name, quantity, total_cost, created_at")
+        .eq("business_id", businessId)
+        .eq("is_deleted", false)
+        .gte("created_at", monthStart)
+        .order("created_at", { ascending: false })
+    : { data: null };
+
+  const productRows = (products ?? []) as ProductRow[];
+  const saleRows = (sales ?? []) as SaleRow[];
+  const saleItemRows = (saleItems ?? []) as SaleItemRow[];
+  const purchaseRows = (purchases ?? []) as PurchaseItemRow[];
+
+  const inventoryWorth = productRows.reduce(
+    (sum, product) =>
+      sum + Number(product.quantity) * Number(product.cost_price),
+    0,
+  );
+
+  const metrics: DashboardMetrics = {
+    today: buildMetrics(saleRows, saleItemRows, purchaseRows, startOfToday()),
+    week: buildMetrics(saleRows, saleItemRows, purchaseRows, startOfWeek()),
+    month: buildMetrics(saleRows, saleItemRows, purchaseRows, startOfMonth()),
+  };
+
+  const lowStockProducts: DashboardLowStockProduct[] = productRows
+    .filter((product) => product.quantity <= product.low_stock_threshold)
+    .slice(0, 5);
+
+  const recentSales: DashboardRecentSale[] = saleRows.slice(0, 5);
+
+  const recentPurchases: DashboardRecentPurchase[] = purchaseRows.slice(0, 5);
+
+  const trend = buildTrend(saleRows);
+
+  const safePreferences: DashboardPreferences = {
+    show_inventory_worth: preferences?.show_inventory_worth ?? true,
+    show_sales_summary: preferences?.show_sales_summary ?? true,
+    show_purchase_summary: preferences?.show_purchase_summary ?? true,
+    show_profit_summary: preferences?.show_profit_summary ?? true,
+    show_low_stock_alerts: preferences?.show_low_stock_alerts ?? true,
+  };
+
+  const planUsage: DashboardPlanUsage = {
+    productsUsed: productRows.length,
+    productLimit: subscription?.product_limit ?? 25,
+    salesThisMonth: metrics.month.salesCount,
+    salesLimit: subscription?.sales_limit_per_month ?? 50,
+    staffLimit: subscription?.staff_limit ?? 1,
+    storageLimitMb: subscription?.storage_limit_mb ?? 0,
+  };
+
   return (
-    <section className="space-y-6">
-      <div className="rounded-3xl border border-white/10 bg-[#1E293B]/70 p-6">
-        <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#10B981]">
-          Workspace Ready
-        </p>
-
-        <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">
-          Welcome, {profile?.full_name ?? "Tijari User"}.
-        </h1>
-
-        <p className="mt-3 max-w-2xl leading-7 text-slate-300">
-          Your Tijari business workspace has been created. Next, we will build
-          inventory management so you can start adding products.
-        </p>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-4">
-        <div className="rounded-3xl border border-white/10 bg-[#1E293B]/70 p-5">
-          <p className="text-sm text-slate-400">Business</p>
-          <p className="mt-2 text-2xl font-black">
-            {business?.name ?? "Not found"}
-          </p>
-        </div>
-
-        <div className="rounded-3xl border border-white/10 bg-[#1E293B]/70 p-5">
-          <p className="text-sm text-slate-400">Phone</p>
-          <p className="mt-2 text-2xl font-black">
-            {profile?.phone ?? business?.phone ?? "Not added"}
-          </p>
-        </div>
-
-        <div className="rounded-3xl border border-white/10 bg-[#1E293B]/70 p-5">
-          <p className="text-sm text-slate-400">Current Plan</p>
-          <p className="mt-2 text-2xl font-black uppercase">
-            {subscription?.plan ?? business?.plan ?? "free"}
-          </p>
-        </div>
-
-        <div className="rounded-3xl border border-white/10 bg-[#1E293B]/70 p-5">
-          <p className="text-sm text-slate-400">Subscription Status</p>
-          <p className="mt-2 text-2xl font-black capitalize">
-            {subscription?.status ?? "active"}
-          </p>
-        </div>
-      </div>
-
-      <div className="rounded-3xl border border-white/10 bg-[#1E293B]/70 p-6">
-        <h2 className="text-xl font-black">Free Plan Limits</h2>
-
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl bg-[#020617]/70 p-4">
-            <p className="text-sm text-slate-400">Products</p>
-            <p className="mt-2 text-2xl font-black">
-              {subscription?.product_limit ?? 25}
-            </p>
-          </div>
-
-          <div className="rounded-2xl bg-[#020617]/70 p-4">
-            <p className="text-sm text-slate-400">Monthly Sales</p>
-            <p className="mt-2 text-2xl font-black">
-              {subscription?.sales_limit_per_month ?? 50}
-            </p>
-          </div>
-
-          <div className="rounded-2xl bg-[#020617]/70 p-4">
-            <p className="text-sm text-slate-400">Staff</p>
-            <p className="mt-2 text-2xl font-black">
-              {subscription?.staff_limit ?? 1}
-            </p>
-          </div>
-
-          <div className="rounded-2xl bg-[#020617]/70 p-4">
-            <p className="text-sm text-slate-400">Storage</p>
-            <p className="mt-2 text-2xl font-black">
-              {subscription?.storage_limit_mb ?? 0}MB
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="rounded-3xl border border-white/10 bg-[#1E293B]/70 p-6">
-        <h2 className="text-xl font-black">Dashboard Preferences</h2>
-
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {[
-            ["Inventory Worth", preferences?.show_inventory_worth],
-            ["Sales Summary", preferences?.show_sales_summary],
-            ["Purchase Summary", preferences?.show_purchase_summary],
-            ["Profit Summary", preferences?.show_profit_summary],
-            ["Low Stock Alerts", preferences?.show_low_stock_alerts],
-          ].map(([label, enabled]) => (
-            <div
-              key={label as string}
-              className="flex items-center justify-between rounded-2xl bg-[#020617]/70 p-4"
-            >
-              <span className="font-semibold text-slate-200">
-                {label as string}
-              </span>
-
-              <span
-                className={`rounded-full px-3 py-1 text-xs font-black ${
-                  enabled
-                    ? "bg-emerald-400/10 text-emerald-300"
-                    : "bg-slate-400/10 text-slate-300"
-                }`}
-              >
-                {enabled ? "Enabled" : "Disabled"}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
+    <DashboardOverview
+      businessName={business?.name ?? "your business"}
+      inventoryWorth={inventoryWorth}
+      metrics={metrics}
+      lowStockProducts={lowStockProducts}
+      recentSales={recentSales}
+      recentPurchases={recentPurchases}
+      trend={trend}
+      preferences={safePreferences}
+      planUsage={planUsage}
+    />
   );
 }
