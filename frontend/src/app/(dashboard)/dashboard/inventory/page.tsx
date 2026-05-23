@@ -57,9 +57,14 @@ export default async function InventoryPage() {
         </div>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[420px_1fr]">
-        <CreateProductForm />
-        <InventoryProductList products={activeProducts} />
+      <div className="grid min-w-0 gap-5 xl:grid-cols-[420px_minmax(0,1fr)]">
+        <div className="min-w-0">
+          <CreateProductForm />
+        </div>
+
+        <div className="min-w-0">
+          <InventoryProductList products={activeProducts} />
+        </div>
       </div>
     </section>
   );

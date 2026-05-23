@@ -28,8 +28,8 @@ export function ProductTable({ products }: ProductTableProps) {
   }
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#1E293B]/70">
-      <div className="hidden overflow-x-auto lg:block">
+    <div className="min-w-0 max-w-full overflow-hidden rounded-3xl border border-white/10 bg-[#1E293B]/70">
+      <div className="hidden max-w-full overflow-x-auto lg:block">
         <table className="w-full min-w-225 text-left">
           <thead className="border-b border-white/10 bg-[#020617]/70">
             <tr>
@@ -104,7 +104,6 @@ export function ProductTable({ products }: ProductTableProps) {
           </tbody>
         </table>
       </div>
-
       <div className="grid gap-4 p-4 lg:hidden">
         {products.map((product) => (
           <div
