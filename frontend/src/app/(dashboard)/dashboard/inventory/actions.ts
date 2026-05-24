@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { productSchema } from "@/features/inventory/schemas/product.schema";
+import { enforceProductLimit } from "@/services/subscription.service";
 
 export type InventoryActionState = {
   error?: string;
@@ -64,42 +65,7 @@ export async function createProductAction(
   }
 
   try {
-    const { supabase, businessId } = await getUserBusinessId();
-
-    const { count, error: countError } = await supabase
-      .from("products")
-      .select("id", {
-        count: "exact",
-        head: true,
-      })
-      .eq("business_id", businessId)
-      .eq("is_deleted", false);
-
-    if (countError) {
-      return {
-        error: countError.message,
-      };
-    }
-
-    const { data: subscription, error: subscriptionError } = await supabase
-      .from("subscriptions")
-      .select("product_limit")
-      .eq("business_id", businessId)
-      .single();
-
-    if (subscriptionError) {
-      return {
-        error: subscriptionError.message,
-      };
-    }
-
-    const productLimit = subscription?.product_limit ?? 25;
-
-    if ((count ?? 0) >= productLimit) {
-      return {
-        error: `You have reached your product limit of ${productLimit}. Upgrade your plan to add more products.`,
-      };
-    }
+    const { supabase, businessId } = await enforceProductLimit();
 
     const values = parsed.data;
 
@@ -121,9 +87,19 @@ export async function createProductAction(
         };
       }
 
-      return {
-        error: error.message,
-      };
+      if (error.message.toLowerCase().includes("product limit reached")) {
+        return {
+          error:
+            "Product limit reached. Upgrade your plan to add more products.",
+        };
+      }
+
+      if (error.message.toLowerCase().includes("subscription is not active")) {
+        return {
+          error:
+            "Your subscription is not active. Please renew or upgrade your plan.",
+        };
+      }
     }
 
     revalidatePath("/dashboard/inventory");
