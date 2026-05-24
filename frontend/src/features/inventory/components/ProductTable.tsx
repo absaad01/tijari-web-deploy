@@ -110,14 +110,16 @@ export function ProductTable({ products }: ProductTableProps) {
             key={product.id}
             className="rounded-2xl border border-white/10 bg-[#020617]/60 p-4"
           >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="font-black text-white">{product.name}</h3>
+            <div className="flex min-w-0 items-start justify-between gap-3">
+              {" "}
+              <div className="min-w-0">
+                <h3 className="truncate font-black text-white">
+                  {product.name}
+                </h3>
                 <p className="mt-1 text-sm text-slate-400">
                   {product.sku ?? "No SKU"}
                 </p>
               </div>
-
               <LowStockBadge
                 quantity={product.quantity}
                 threshold={product.low_stock_threshold}

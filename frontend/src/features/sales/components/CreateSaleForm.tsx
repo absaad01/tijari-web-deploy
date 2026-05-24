@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { useActionState, useMemo, useState } from "react";
 import {
   createSaleAction,
   type SaleActionState,
@@ -23,7 +23,7 @@ function formatCurrency(value: number) {
 
 export function CreateSaleForm({ products }: CreateSaleFormProps) {
   const [state, formAction, isPending] = useActionState(
-    createSaleAction,
+    handleSaleAction,
     initialState,
   );
 
@@ -32,6 +32,23 @@ export function CreateSaleForm({ products }: CreateSaleFormProps) {
   const [sellingPrice, setSellingPrice] = useState(0);
   const [cart, setCart] = useState<SaleCartItem[]>([]);
   const [localError, setLocalError] = useState("");
+
+  async function handleSaleAction(
+    previousState: SaleActionState,
+    formData: FormData,
+  ): Promise<SaleActionState> {
+    const result = await createSaleAction(previousState, formData);
+
+    if (result.message) {
+      setCart([]);
+      setSelectedProductId("");
+      setQuantity(1);
+      setSellingPrice(0);
+      setLocalError("");
+    }
+
+    return result;
+  }
 
   const selectedProduct = useMemo(() => {
     return products.find((product) => product.id === selectedProductId);
@@ -43,15 +60,6 @@ export function CreateSaleForm({ products }: CreateSaleFormProps) {
   );
 
   const hasProducts = products.length > 0;
-
-  useEffect(() => {
-    if (state.message) {
-      setCart([]);
-      setSelectedProductId("");
-      setQuantity(1);
-      setSellingPrice(0);
-    }
-  }, [state.message]);
 
   function handleProductChange(productId: string) {
     setSelectedProductId(productId);

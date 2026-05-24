@@ -41,7 +41,7 @@ export function DashboardShell({
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-white transition hover:bg-white/10 md:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-white transition hover:bg-white/10 lg:hidden"
               aria-label="Open dashboard menu"
             >
               <Menu size={22} />
@@ -54,7 +54,7 @@ export function DashboardShell({
 
               <div className="min-w-0">
                 <p className="text-sm font-black leading-none">Tijari</p>
-                <p className="mt-1 max-w-[180px] truncate text-xs text-slate-400 sm:max-w-[260px]">
+                <p className="mt-1 max-w-45 truncate text-xs text-slate-400 sm:max-w-65">
                   {businessName}
                 </p>
               </div>
@@ -79,14 +79,13 @@ export function DashboardShell({
       </header>
 
       {sidebarOpen && (
-        <div className="fixed inset-0 z-[70] md:hidden">
+        <div className="fixed inset-0 z-70 lg:hidden">
           <button
             type="button"
             aria-label="Close dashboard menu overlay"
             onClick={closeSidebar}
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
           />
-
           <aside className="absolute left-0 top-0 h-full w-[82%] max-w-[320px] border-r border-white/10 bg-[#020617] shadow-2xl">
             <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
               <Link
@@ -100,7 +99,7 @@ export function DashboardShell({
 
                 <div>
                   <p className="text-sm font-black leading-none">Tijari</p>
-                  <p className="mt-1 max-w-[180px] truncate text-xs text-slate-400">
+                  <p className="mt-1 max-w-45 truncate text-xs text-slate-400">
                     {businessName}
                   </p>
                 </div>

@@ -5,7 +5,6 @@ import { useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
-  BarChart3,
   Boxes,
   CreditCard,
   Package,
@@ -166,7 +165,7 @@ export function DashboardOverview({
                 key={period.value}
                 type="button"
                 onClick={() => setActivePeriod(period.value)}
-                className={`rounded-xl px-3 py-3 text-xs font-black transition-all duration-300 sm:px-5 ${
+                className={`rounded-xl px-3 py-3 text-center text-xs font-black transition-all duration-300 sm:px-5 ${
                   activePeriod === period.value
                     ? "bg-[#10B981] text-[#020617] shadow-lg shadow-emerald-500/20"
                     : "text-slate-400 hover:bg-white/10 hover:text-white"
@@ -331,9 +330,9 @@ export function DashboardOverview({
         </div>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-3">
+      <div className="grid min-w-0 gap-5 xl:grid-cols-3">
         {preferences.show_low_stock_alerts && (
-          <div className="rounded-3xl border border-white/10 bg-[#1E293B]/70 p-5">
+          <div className="min-w-0 overflow-hidden rounded-3xl border border-white/10 bg-[#1E293B]/70 p-5">
             <div className="mb-5 flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-black text-white">Low Stock</h2>
@@ -346,7 +345,6 @@ export function DashboardOverview({
                 <AlertTriangle size={21} />
               </div>
             </div>
-
             {lowStockProducts.length === 0 ? (
               <p className="rounded-2xl bg-[#020617]/70 p-4 text-sm text-slate-400">
                 No low-stock products right now.
@@ -357,9 +355,9 @@ export function DashboardOverview({
                   <Link
                     key={product.id}
                     href={`/dashboard/inventory/${product.id}/edit`}
-                    className="block rounded-2xl border border-white/10 bg-[#020617]/60 p-4 transition hover:border-amber-400/30 hover:bg-[#020617]"
+                    className="block min-w-0 max-w-full overflow-hidden rounded-2xl border border-white/10 bg-[#020617]/60 p-4 transition hover:border-amber-400/30 hover:bg-[#020617]"
                   >
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate font-bold text-white">
                           {product.name}
@@ -368,7 +366,6 @@ export function DashboardOverview({
                           {product.sku ?? "No SKU"}
                         </p>
                       </div>
-
                       <span className="shrink-0 rounded-full bg-amber-400/10 px-3 py-1 text-xs font-black text-amber-300">
                         {product.quantity} left
                       </span>
@@ -380,7 +377,7 @@ export function DashboardOverview({
           </div>
         )}
 
-        <div className="rounded-3xl border border-white/10 bg-[#1E293B]/70 p-5">
+        <div className="min-w-0 overflow-hidden rounded-3xl border border-white/10 bg-[#1E293B]/70 p-5">
           <div className="mb-5 flex items-center justify-between">
             <div>
               <h2 className="text-xl font-black text-white">Recent Sales</h2>
@@ -391,7 +388,6 @@ export function DashboardOverview({
 
             <ReceiptText className="text-[#10B981]" size={22} />
           </div>
-
           {recentSales.length === 0 ? (
             <p className="rounded-2xl bg-[#020617]/70 p-4 text-sm text-slate-400">
               No sales yet.
@@ -402,17 +398,16 @@ export function DashboardOverview({
                 <Link
                   key={sale.id}
                   href={`/dashboard/sales/${sale.id}/receipt`}
-                  className="block rounded-2xl border border-white/10 bg-[#020617]/60 p-4 transition hover:border-[#10B981]/30 hover:bg-[#020617]"
+                  className="block min-w-0 max-w-full overflow-hidden rounded-2xl border border-white/10 bg-[#020617]/60 p-4 transition hover:border-[#10B981]/30 hover:bg-[#020617]"
                 >
-                  <div className="flex justify-between gap-3">
+                  <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:justify-between">
                     <div>
                       <p className="font-bold text-white">{sale.sale_number}</p>
                       <p className="mt-1 text-xs text-slate-500">
                         {formatDate(sale.created_at)}
                       </p>
                     </div>
-
-                    <p className="font-black text-[#10B981]">
+                    <p className="wrap-break-word font-black text-[#10B981] sm:text-right">
                       {formatCurrency(sale.total_amount)}
                     </p>
                   </div>
@@ -422,7 +417,7 @@ export function DashboardOverview({
           )}
         </div>
 
-        <div className="rounded-3xl border border-white/10 bg-[#1E293B]/70 p-5">
+        <div className="min-w-0 overflow-hidden rounded-3xl border border-white/10 bg-[#1E293B]/70 p-5">
           <div className="mb-5 flex items-center justify-between">
             <div>
               <h2 className="text-xl font-black text-white">Recent Stock-In</h2>
@@ -433,7 +428,6 @@ export function DashboardOverview({
 
             <Package className="text-[#3B82F6]" size={22} />
           </div>
-
           {recentPurchases.length === 0 ? (
             <p className="rounded-2xl bg-[#020617]/70 p-4 text-sm text-slate-400">
               No stock-in records yet.
@@ -444,9 +438,10 @@ export function DashboardOverview({
                 <Link
                   key={purchase.id}
                   href="/dashboard/purchases"
-                  className="block rounded-2xl border border-white/10 bg-[#020617]/60 p-4 transition hover:border-blue-400/30 hover:bg-[#020617]"
+                  className="block min-w-0 max-w-full overflow-hidden rounded-2xl border border-white/10 bg-[#020617]/60 p-4 transition hover:border-[#10B981]/30 hover:bg-[#020617]"
                 >
-                  <div className="flex justify-between gap-3">
+                  <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:justify-between">
+                    {" "}
                     <div className="min-w-0">
                       <p className="truncate font-bold text-white">
                         {purchase.product_name}
@@ -455,8 +450,7 @@ export function DashboardOverview({
                         +{purchase.quantity} units
                       </p>
                     </div>
-
-                    <p className="font-black text-[#3B82F6]">
+                    <p className="wrap-break-word font-black text-[#3B82F6] sm:text-right">
                       {formatCurrency(purchase.total_cost)}
                     </p>
                   </div>

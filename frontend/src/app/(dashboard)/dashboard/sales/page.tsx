@@ -78,30 +78,29 @@ export default async function SalesPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {" "}
             <div className="rounded-2xl border border-white/10 bg-[#020617]/70 px-4 py-3">
               <p className="text-xs text-slate-400">Recent Revenue</p>
-              <p className="mt-1 text-xl font-black text-[#10B981]">
+              <p className="mt-1 wrap-break-word text-lg font-black text-[#10B981] sm:text-xl">
                 ₦{totalRevenue.toLocaleString("en-NG")}
               </p>
             </div>
-
             <div className="rounded-2xl border border-white/10 bg-[#020617]/70 px-4 py-3">
               <p className="text-xs text-slate-400">Recent Profit</p>
-              <p className="mt-1 text-xl font-black text-white">
+              <p className="mt-1 wrap-break-word text-lg font-black text-white sm:text-xl">
                 ₦{totalProfit.toLocaleString("en-NG")}
               </p>
             </div>
-
             <Link
               href="/dashboard/sales/deleted"
               className="rounded-2xl border border-red-400/20 bg-red-400/10 px-4 py-3 transition hover:bg-red-400/15"
             >
               <p className="text-xs text-red-200">Voided Sales</p>
-              <p className="mt-1 text-xl font-black text-red-300">
+              <p className="mt-1 wrap-break-word text-lg font-black text-red-300 sm:text-xl">
                 {voidedSalesCount ?? 0}
               </p>
-              <p className="mt-1 text-xs text-red-200">
+              <p className="mt-1 wrap-break-word text-xs text-red-200">
                 ₦{totalVoidedValue.toLocaleString("en-NG")}
               </p>
             </Link>

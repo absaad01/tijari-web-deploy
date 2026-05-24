@@ -11,8 +11,33 @@
   --ghost-white: #f8fafc;
 }
 
+* {
+  box-sizing: border-box;
+}
+
 html {
   scroll-behavior: smooth;
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+#__next,
+main,
+section {
+  min-width: 0;
+}
+
+table {
+  max-width: 100%;
+}
+
+img,
+svg {
+  max-width: 100%;
 }
 
 body {
@@ -22,6 +47,18 @@ body {
 ::selection {
   background: rgba(16, 185, 129, 0.35);
   color: #f8fafc;
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
 }
 
 @media print {

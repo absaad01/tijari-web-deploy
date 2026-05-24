@@ -137,7 +137,7 @@ export function PurchaseHistory({
         {purchases.map((purchase) => (
           <article
             key={purchase.id}
-            className="rounded-2xl border border-white/10 bg-[#020617]/60 p-4"
+            className="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#020617]/60 p-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -160,26 +160,25 @@ export function PurchaseHistory({
               </span>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+            <div className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
               <div>
                 <p className="text-slate-500">Quantity</p>
-                <p className="font-bold text-slate-200">+{purchase.quantity}</p>
+                <p className="wrap-break-word font-bold text-slate-200">
+                  +{purchase.quantity}
+                </p>
               </div>
-
               <div>
                 <p className="text-slate-500">Unit cost</p>
                 <p className="font-bold text-slate-200">
                   {formatCurrency(purchase.cost_price)}
                 </p>
               </div>
-
               <div>
                 <p className="text-slate-500">Total</p>
                 <p className="font-bold text-[#10B981]">
                   {formatCurrency(purchase.total_cost)}
                 </p>
               </div>
-
               <div>
                 <p className="text-slate-500">
                   {deletedView ? "Deleted" : "Recorded"}
