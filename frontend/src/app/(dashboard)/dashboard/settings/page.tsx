@@ -1,6 +1,8 @@
 import { requireUser } from "@/lib/auth";
 import { getStartOfCurrentMonthIso } from "@/services/subscription.service";
 import { SubscriptionOverview } from "@/features/subscription/components/SubscriptionOverview";
+import { BusinessProfileForm } from "@/features/settings/components/BusinessProfileForm";
+import { DashboardPreferencesForm } from "@/features/settings/components/DashboardPreferencesForm";
 import type {
   BusinessSubscription,
   SubscriptionUsage,
@@ -11,11 +13,35 @@ export default async function SettingsPage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("business_id")
+    .select("id, full_name, phone, business_id")
     .eq("id", userId)
     .single();
 
   const businessId = profile?.business_id;
+
+  const { data: business } = businessId
+    ? await supabase
+        .from("businesses")
+        .select("id, name, phone, address, plan")
+        .eq("id", businessId)
+        .single()
+    : { data: null };
+
+  const { data: preferences } = businessId
+    ? await supabase
+        .from("dashboard_preferences")
+        .select(
+          `
+          show_inventory_worth,
+          show_sales_summary,
+          show_purchase_summary,
+          show_profit_summary,
+          show_low_stock_alerts
+        `,
+        )
+        .eq("business_id", businessId)
+        .single()
+    : { data: null };
 
   const { data: subscription } = businessId
     ? await supabase
@@ -61,11 +87,13 @@ export default async function SettingsPage() {
         .gte("created_at", getStartOfCurrentMonthIso())
     : { count: 0 };
 
-  if (!subscription) {
+  if (!profile || !business || !preferences || !subscription) {
     return (
       <section className="rounded-3xl border border-white/10 bg-[#1E293B]/70 p-6">
         <h1 className="text-3xl font-black">Settings</h1>
-        <p className="mt-3 text-slate-300">Subscription not found.</p>
+        <p className="mt-3 text-slate-300">
+          Business settings could not be loaded.
+        </p>
       </section>
     );
   }
@@ -80,9 +108,48 @@ export default async function SettingsPage() {
   };
 
   return (
-    <SubscriptionOverview
-      subscription={subscription as BusinessSubscription}
-      usage={usage}
-    />
+    <section className="space-y-5">
+      <div className="rounded-3xl border border-white/10 bg-[#1E293B]/70 p-5 sm:p-6">
+        <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#10B981]">
+          Settings
+        </p>
+
+        <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">
+          Workspace Settings
+        </h1>
+
+        <p className="mt-3 max-w-2xl leading-7 text-slate-300">
+          Manage business details, dashboard preferences, and subscription
+          usage.
+        </p>
+      </div>
+
+      <BusinessProfileForm
+        profile={{
+          full_name: profile.full_name,
+          phone: profile.phone,
+        }}
+        business={{
+          name: business.name,
+          phone: business.phone,
+          address: business.address,
+        }}
+      />
+
+      <DashboardPreferencesForm
+        preferences={{
+          show_inventory_worth: preferences.show_inventory_worth,
+          show_sales_summary: preferences.show_sales_summary,
+          show_purchase_summary: preferences.show_purchase_summary,
+          show_profit_summary: preferences.show_profit_summary,
+          show_low_stock_alerts: preferences.show_low_stock_alerts,
+        }}
+      />
+
+      <SubscriptionOverview
+        subscription={subscription as BusinessSubscription}
+        usage={usage}
+      />
+    </section>
   );
 }
