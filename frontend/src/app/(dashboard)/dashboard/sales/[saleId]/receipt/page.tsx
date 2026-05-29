@@ -91,6 +91,9 @@ export default async function SaleReceiptPage({
         <ReceiptActions
           saleNumber={sale.sale_number}
           amount={Number(sale.total_amount)}
+          customerPhone={sale.customer_phone}
+          businessName={business.name}
+          documentType={sale.payment_status === "paid" ? "receipt" : "invoice"}
         />
       </div>
 

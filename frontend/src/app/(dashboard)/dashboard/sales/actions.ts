@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { saleSchema } from "@/features/sales/schemas/sale.schema";
 import { enforceMonthlySalesLimit } from "@/services/subscription.service";
 import { getActivityContext, logActivity } from "@/services/activity.service";
+import { normalizeNigerianPhone } from "@/lib/phone";
 
 export type SaleActionState = {
   error?: string;
@@ -67,11 +68,25 @@ export async function createSaleAction(
 
   const { supabase, businessId, userId, actorName } = enforcement;
 
+  let normalizedCustomerPhone: string | null = null;
+
+  if (parsed.data.customer_phone?.trim()) {
+    try {
+      normalizedCustomerPhone = normalizeNigerianPhone(
+        parsed.data.customer_phone.trim(),
+      );
+    } catch {
+      return {
+        error: "Enter a valid Nigerian customer phone number.",
+      };
+    }
+  }
+
   const { data: saleId, error } = await supabase.rpc("record_sale", {
     p_items: parsed.data.items,
     p_payment_status: parsed.data.payment_status,
     p_customer_name: parsed.data.customer_name?.trim() || null,
-    p_customer_phone: parsed.data.customer_phone?.trim() || null,
+    p_customer_phone: normalizedCustomerPhone,
   });
 
   if (error) {
