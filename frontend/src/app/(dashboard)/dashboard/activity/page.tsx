@@ -1,8 +1,20 @@
 import { requireUser } from "@/lib/auth";
+import { ActivityFilters } from "@/features/activity/components/ActivityFilters";
 import { ActivityLogList } from "@/features/activity/components/ActivityLogList";
 import type { ActivityLog } from "@/types/activity.types";
 
-export default async function ActivityPage() {
+export default async function ActivityPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{
+    type?: string;
+    action?: string;
+  }>;
+}) {
+  const params = await searchParams;
+  const type = params?.type?.trim();
+  const action = params?.action?.trim();
+
   const { supabase, userId } = await requireUser();
 
   const { data: profile } = await supabase
@@ -13,14 +25,24 @@ export default async function ActivityPage() {
 
   const businessId = profile?.business_id;
 
-  const { data: logs } = businessId
-    ? await supabase
+  let logsQuery = businessId
+    ? supabase
         .from("activity_logs")
         .select("*")
         .eq("business_id", businessId)
         .order("created_at", { ascending: false })
         .limit(150)
-    : { data: null };
+    : null;
+
+  if (logsQuery && type) {
+    logsQuery = logsQuery.eq("entity_type", type);
+  }
+
+  if (logsQuery && action) {
+    logsQuery = logsQuery.eq("action", action);
+  }
+
+  const { data: logs } = logsQuery ? await logsQuery : { data: null };
 
   const activityLogs = (logs ?? []) as ActivityLog[];
 
@@ -49,20 +71,20 @@ export default async function ActivityPage() {
             </h1>
 
             <p className="mt-3 max-w-2xl leading-7 text-slate-300">
-              Track important changes in your business, including product edits,
-              stock-in records, deleted stock, sales, voided sales, and settings
-              updates.
+              Filter and inspect important changes made in your business.
             </p>
           </div>
 
           <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 px-5 py-4">
-            <p className="text-xs text-emerald-200">Today’s Actions</p>
+            <p className="text-xs text-emerald-200">Visible Actions Today</p>
             <p className="mt-1 text-2xl font-black text-emerald-300">
               {todayCount}
             </p>
           </div>
         </div>
       </div>
+
+      <ActivityFilters activeType={type} activeAction={action} />
 
       <ActivityLogList logs={activityLogs} />
     </section>

@@ -1,4 +1,5 @@
 import type { ActivityLog } from "@/types/activity.types";
+import Link from "next/link";
 
 type ActivityLogListProps = {
   logs: ActivityLog[];
@@ -77,9 +78,10 @@ export function ActivityLogList({ logs }: ActivityLogListProps) {
 
           <div className="divide-y divide-white/10">
             {dayLogs.map((log) => (
-              <article
+              <Link
                 key={log.id}
-                className="grid gap-3 p-4 sm:grid-cols-[120px_1fr_auto] sm:items-start"
+                href={`/dashboard/activity/${log.id}`}
+                className="grid gap-3 p-4 transition hover:bg-white/5 sm:grid-cols-[120px_1fr_auto] sm:items-start"
               >
                 <p className="text-sm font-bold text-slate-400">
                   {formatTime(log.created_at)}
@@ -106,7 +108,7 @@ export function ActivityLogList({ logs }: ActivityLogListProps) {
                 >
                   {log.action.replace(".", " ")}
                 </span>
-              </article>
+              </Link>
             ))}
           </div>
         </section>
