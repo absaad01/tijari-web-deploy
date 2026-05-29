@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { normalizeNigerianPhone } from "@/lib/phone";
+import { logActivity } from "@/services/activity.service";
 
 export type SettingsActionState = {
   error?: string;
@@ -59,13 +60,25 @@ export async function updateBusinessProfileAction(
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("business_id")
+    .select("id, business_id, full_name, phone")
     .eq("id", userId)
     .single();
 
   if (!profile?.business_id) {
     return {
       error: "Business workspace not found.",
+    };
+  }
+
+  const { data: business } = await supabase
+    .from("businesses")
+    .select("id, name, phone, address")
+    .eq("id", profile.business_id)
+    .single();
+
+  if (!business) {
+    return {
+      error: "Business profile not found.",
     };
   }
 
@@ -79,12 +92,20 @@ export async function updateBusinessProfileAction(
     };
   }
 
+  const updatedProfile = {
+    full_name: parsed.data.full_name.trim(),
+    phone: normalizedPhone,
+  };
+
+  const updatedBusiness = {
+    name: parsed.data.business_name.trim(),
+    phone: normalizedPhone,
+    address: cleanOptionalText(parsed.data.business_address),
+  };
+
   const { error: profileError } = await supabase
     .from("profiles")
-    .update({
-      full_name: parsed.data.full_name.trim(),
-      phone: normalizedPhone,
-    })
+    .update(updatedProfile)
     .eq("id", userId);
 
   if (profileError) {
@@ -95,11 +116,7 @@ export async function updateBusinessProfileAction(
 
   const { error: businessError } = await supabase
     .from("businesses")
-    .update({
-      name: parsed.data.business_name.trim(),
-      phone: normalizedPhone,
-      address: cleanOptionalText(parsed.data.business_address),
-    })
+    .update(updatedBusiness)
     .eq("id", profile.business_id);
 
   if (businessError) {
@@ -108,10 +125,38 @@ export async function updateBusinessProfileAction(
     };
   }
 
+  await logActivity({
+    businessId: profile.business_id,
+    actorId: userId,
+    actorName: updatedProfile.full_name,
+    action: "settings.business_updated",
+    entityType: "settings",
+    entityId: profile.business_id,
+    entityLabel: updatedBusiness.name,
+    summary: "Updated business profile settings.",
+    metadata: {
+      before: {
+        owner_name: profile.full_name,
+        owner_phone: profile.phone,
+        business_name: business.name,
+        business_phone: business.phone,
+        business_address: business.address,
+      },
+      after: {
+        owner_name: updatedProfile.full_name,
+        owner_phone: updatedProfile.phone,
+        business_name: updatedBusiness.name,
+        business_phone: updatedBusiness.phone,
+        business_address: updatedBusiness.address,
+      },
+    },
+  });
+
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/settings");
   revalidatePath("/dashboard/invoices");
   revalidatePath("/dashboard/sales");
+  revalidatePath("/dashboard/activity");
 
   return {
     message: "Business profile updated successfully.",
@@ -140,7 +185,7 @@ export async function updateDashboardPreferencesAction(
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("business_id")
+    .select("business_id, full_name")
     .eq("id", userId)
     .single();
 
@@ -149,6 +194,20 @@ export async function updateDashboardPreferencesAction(
       error: "Business workspace not found.",
     };
   }
+
+  const { data: oldPreferences } = await supabase
+    .from("dashboard_preferences")
+    .select(
+      `
+      show_inventory_worth,
+      show_sales_summary,
+      show_purchase_summary,
+      show_profit_summary,
+      show_low_stock_alerts
+    `,
+    )
+    .eq("business_id", profile.business_id)
+    .single();
 
   const { error } = await supabase
     .from("dashboard_preferences")
@@ -161,8 +220,24 @@ export async function updateDashboardPreferencesAction(
     };
   }
 
+  await logActivity({
+    businessId: profile.business_id,
+    actorId: userId,
+    actorName: profile.full_name ?? "Unknown user",
+    action: "settings.preferences_updated",
+    entityType: "settings",
+    entityId: profile.business_id,
+    entityLabel: "Dashboard preferences",
+    summary: "Updated dashboard preferences.",
+    metadata: {
+      before: oldPreferences,
+      after: parsed.data,
+    },
+  });
+
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/settings");
+  revalidatePath("/dashboard/activity");
 
   return {
     message: "Dashboard preferences updated successfully.",

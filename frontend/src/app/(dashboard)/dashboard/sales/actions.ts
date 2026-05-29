@@ -1,10 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { saleSchema } from "@/features/sales/schemas/sale.schema";
 import { enforceMonthlySalesLimit } from "@/services/subscription.service";
+import { getActivityContext, logActivity } from "@/services/activity.service";
 
 export type SaleActionState = {
   error?: string;
@@ -17,7 +17,7 @@ async function requireSignedInSupabase() {
   const { data, error } = await supabase.auth.getClaims();
 
   if (error || !data?.claims?.sub) {
-    redirect("/login");
+    throw new Error("You must be logged in.");
   }
 
   return supabase;
@@ -52,11 +52,10 @@ export async function createSaleAction(
     };
   }
 
-  let supabase;
+  let enforcement: Awaited<ReturnType<typeof enforceMonthlySalesLimit>>;
 
   try {
-    const enforcement = await enforceMonthlySalesLimit();
-    supabase = enforcement.supabase;
+    enforcement = await enforceMonthlySalesLimit();
   } catch (error) {
     return {
       error:
@@ -66,7 +65,9 @@ export async function createSaleAction(
     };
   }
 
-  const { error } = await supabase.rpc("record_sale", {
+  const { supabase, businessId, userId, actorName } = enforcement;
+
+  const { data: saleId, error } = await supabase.rpc("record_sale", {
     p_items: parsed.data.items,
     p_payment_status: parsed.data.payment_status,
     p_customer_name: parsed.data.customer_name?.trim() || null,
@@ -101,10 +102,66 @@ export async function createSaleAction(
     };
   }
 
+  if (typeof saleId === "string") {
+    const { data: sale } = await supabase
+      .from("sales")
+      .select(
+        `
+        id,
+        sale_number,
+        payment_status,
+        customer_name,
+        customer_phone,
+        total_amount,
+        total_profit,
+        created_at
+      `,
+      )
+      .eq("id", saleId)
+      .eq("business_id", businessId)
+      .single();
+
+    const { data: saleItems } = await supabase
+      .from("sale_items")
+      .select(
+        `
+        id,
+        product_id,
+        product_name,
+        product_sku,
+        quantity,
+        selling_price,
+        cost_price,
+        total_amount,
+        profit
+      `,
+      )
+      .eq("sale_id", saleId)
+      .eq("business_id", businessId);
+
+    await logActivity({
+      businessId,
+      actorId: userId,
+      actorName,
+      action: "sale.recorded",
+      entityType: "sale",
+      entityId: saleId,
+      entityLabel: sale?.sale_number ?? "Sale",
+      summary: `Recorded sale ${
+        sale?.sale_number ?? ""
+      } worth ₦${Number(sale?.total_amount ?? 0).toLocaleString("en-NG")}.`,
+      metadata: {
+        sale,
+        items: saleItems ?? parsed.data.items,
+      },
+    });
+  }
+
   revalidatePath("/dashboard/sales");
   revalidatePath("/dashboard/invoices");
   revalidatePath("/dashboard/sales/deleted");
   revalidatePath("/dashboard/inventory");
+  revalidatePath("/dashboard/activity");
   revalidatePath("/dashboard");
 
   return {
@@ -113,7 +170,46 @@ export async function createSaleAction(
 }
 
 export async function voidSaleAction(saleId: string): Promise<void> {
-  const supabase = await requireSignedInSupabase();
+  const { supabase, businessId, userId, actorName } =
+    await getActivityContext();
+
+  const { data: sale } = await supabase
+    .from("sales")
+    .select(
+      `
+      id,
+      sale_number,
+      payment_status,
+      customer_name,
+      customer_phone,
+      total_amount,
+      total_profit,
+      created_at
+    `,
+    )
+    .eq("id", saleId)
+    .eq("business_id", businessId)
+    .eq("is_deleted", false)
+    .single();
+
+  const { data: saleItems } = await supabase
+    .from("sale_items")
+    .select(
+      `
+      id,
+      product_id,
+      product_name,
+      product_sku,
+      quantity,
+      selling_price,
+      cost_price,
+      total_amount,
+      profit
+    `,
+    )
+    .eq("sale_id", saleId)
+    .eq("business_id", businessId)
+    .eq("is_deleted", false);
 
   const { error } = await supabase.rpc("void_sale", {
     p_sale_id: saleId,
@@ -123,8 +219,26 @@ export async function voidSaleAction(saleId: string): Promise<void> {
     throw new Error(error.message);
   }
 
+  if (sale) {
+    await logActivity({
+      businessId,
+      actorId: userId,
+      actorName,
+      action: "sale.voided",
+      entityType: "sale",
+      entityId: sale.id,
+      entityLabel: sale.sale_number,
+      summary: `Voided sale ${sale.sale_number}; stock was restored.`,
+      metadata: {
+        sale,
+        items: saleItems ?? [],
+      },
+    });
+  }
+
   revalidatePath("/dashboard/sales");
   revalidatePath("/dashboard/sales/deleted");
   revalidatePath("/dashboard/inventory");
+  revalidatePath("/dashboard/activity");
   revalidatePath("/dashboard");
 }

@@ -18,6 +18,7 @@ const navItems = [
   ["Sales", "/dashboard/sales"],
   ["Purchases", "/dashboard/purchases"],
   ["Invoices", "/dashboard/invoices"],
+  ["Activity", "/dashboard/activity"],
   ["Settings", "/dashboard/settings"],
 ];
 

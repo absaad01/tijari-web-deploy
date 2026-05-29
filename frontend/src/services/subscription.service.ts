@@ -16,7 +16,7 @@ export async function getCurrentBusinessContext() {
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("business_id")
+    .select("business_id, full_name")
     .eq("id", userId)
     .single();
 
@@ -28,6 +28,7 @@ export async function getCurrentBusinessContext() {
     supabase,
     userId,
     businessId: profile.business_id as string,
+    actorName: profile.full_name ?? "Unknown user",
   };
 }
 
@@ -73,7 +74,8 @@ export async function getSubscriptionOrThrow(
 }
 
 export async function enforceProductLimit() {
-  const { supabase, businessId } = await getCurrentBusinessContext();
+  const { supabase, businessId, userId, actorName } =
+    await getCurrentBusinessContext();
 
   const subscription = await getSubscriptionOrThrow(supabase, businessId);
 
@@ -105,11 +107,14 @@ export async function enforceProductLimit() {
     subscription,
     productsUsed,
     productLimit,
+    userId,
+    actorName,
   };
 }
 
 export async function enforceMonthlySalesLimit() {
-  const { supabase, businessId } = await getCurrentBusinessContext();
+  const { supabase, businessId, userId, actorName } =
+    await getCurrentBusinessContext();
 
   const subscription = await getSubscriptionOrThrow(supabase, businessId);
 
@@ -139,6 +144,8 @@ export async function enforceMonthlySalesLimit() {
   return {
     supabase,
     businessId,
+    userId,
+    actorName,
     subscription,
     salesUsedThisMonth,
     salesLimit,
