@@ -9,6 +9,10 @@ import type {
   DashboardRecentSale,
   DashboardTrendPoint,
 } from "@/types/dashboard.types";
+import {
+  DashboardSetupChecklist,
+  type SetupChecklistItem,
+} from "@/features/dashboard/components/DashboardSetupChecklist";
 
 type ProductRow = {
   id: string;
@@ -140,6 +144,8 @@ function buildTrend(sales: SaleRow[]): DashboardTrendPoint[] {
   return points;
 }
 
+export const dynamic = "force-dynamic";
+
 export default async function DashboardPage() {
   const { supabase, userId } = await requireUser();
 
@@ -154,7 +160,7 @@ export default async function DashboardPage() {
   const { data: business } = businessId
     ? await supabase
         .from("businesses")
-        .select("id, name, phone, plan, created_at")
+        .select("id, name, phone, address, plan, created_at")
         .eq("id", businessId)
         .single()
     : { data: null };
@@ -234,6 +240,49 @@ export default async function DashboardPage() {
         .order("created_at", { ascending: false })
     : { data: null };
 
+  const { count: onboardingProductCount } = businessId
+    ? await supabase
+        .from("products")
+        .select("id", {
+          count: "exact",
+          head: true,
+        })
+        .eq("business_id", businessId)
+        .eq("is_deleted", false)
+    : { count: 0 };
+
+  const { count: onboardingStockInCount } = businessId
+    ? await supabase
+        .from("purchase_items")
+        .select("id", {
+          count: "exact",
+          head: true,
+        })
+        .eq("business_id", businessId)
+        .eq("is_deleted", false)
+    : { count: 0 };
+
+  const { count: onboardingSalesCount } = businessId
+    ? await supabase
+        .from("sales")
+        .select("id", {
+          count: "exact",
+          head: true,
+        })
+        .eq("business_id", businessId)
+        .eq("is_deleted", false)
+    : { count: 0 };
+
+  const { count: onboardingActivityCount } = businessId
+    ? await supabase
+        .from("activity_logs")
+        .select("id", {
+          count: "exact",
+          head: true,
+        })
+        .eq("business_id", businessId)
+    : { count: 0 };
+
   const productRows = (products ?? []) as ProductRow[];
   const saleRows = (sales ?? []) as SaleRow[];
   const saleItemRows = (saleItems ?? []) as SaleItemRow[];
@@ -261,6 +310,68 @@ export default async function DashboardPage() {
 
   const trend = buildTrend(saleRows);
 
+  const hasBusinessDetails = Boolean(
+    business?.name?.trim() &&
+    (business?.phone?.trim() || business?.address?.trim()),
+  );
+
+  const setupChecklist: SetupChecklistItem[] = [
+    {
+      id: "business-profile",
+      title: "Complete business profile",
+      description:
+        "Add your business phone or address so receipts look professional.",
+      href: "/dashboard/settings",
+      cta: "Update profile",
+      isComplete: hasBusinessDetails,
+    },
+    {
+      id: "first-product",
+      title: "Add your first product",
+      description:
+        "Create a product with cost price, selling price, and low-stock threshold.",
+      href: "/dashboard/inventory",
+      cta: "Add product",
+      isComplete: (onboardingProductCount ?? 0) > 0,
+    },
+    {
+      id: "first-stock-in",
+      title: "Record stock-in",
+      description:
+        "Add newly purchased stock so your inventory quantity becomes accurate.",
+      href: "/dashboard/purchases",
+      cta: "Record stock-in",
+      isComplete: (onboardingStockInCount ?? 0) > 0,
+    },
+    {
+      id: "first-sale",
+      title: "Record first sale",
+      description:
+        "Sell products, deduct stock automatically, and track revenue and profit.",
+      href: "/dashboard/sales",
+      cta: "Record sale",
+      isComplete: (onboardingSalesCount ?? 0) > 0,
+    },
+    {
+      id: "receipt-invoice",
+      title: "View receipt or invoice",
+      description:
+        "Open a sale receipt, print it, or share it with a customer on WhatsApp.",
+      href: "/dashboard/invoices",
+      cta: "View receipts",
+      isComplete: (onboardingSalesCount ?? 0) > 0,
+    },
+    {
+      id: "activity-log",
+      title: "Check activity log",
+      description:
+        "Review daily records of product changes, stock-in, sales, and settings updates.",
+      href: "/dashboard/activity",
+      cta: "View activity",
+      isComplete: (onboardingActivityCount ?? 0) > 0,
+    },
+  ];
+
   const safePreferences: DashboardPreferences = {
     show_inventory_worth: preferences?.show_inventory_worth ?? true,
     show_sales_summary: preferences?.show_sales_summary ?? true,
@@ -279,16 +390,20 @@ export default async function DashboardPage() {
   };
 
   return (
-    <DashboardOverview
-      businessName={business?.name ?? "your business"}
-      inventoryWorth={inventoryWorth}
-      metrics={metrics}
-      lowStockProducts={lowStockProducts}
-      recentSales={recentSales}
-      recentPurchases={recentPurchases}
-      trend={trend}
-      preferences={safePreferences}
-      planUsage={planUsage}
-    />
+    <section className="space-y-5">
+      <DashboardSetupChecklist items={setupChecklist} />
+
+      <DashboardOverview
+        businessName={business?.name ?? "your business"}
+        inventoryWorth={inventoryWorth}
+        metrics={metrics}
+        lowStockProducts={lowStockProducts}
+        recentSales={recentSales}
+        recentPurchases={recentPurchases}
+        trend={trend}
+        preferences={safePreferences}
+        planUsage={planUsage}
+      />
+    </section>
   );
 }
