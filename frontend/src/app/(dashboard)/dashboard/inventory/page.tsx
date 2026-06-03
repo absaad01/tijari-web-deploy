@@ -49,6 +49,12 @@ export default async function InventoryPage() {
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-[#020617]/70 px-5 py-4">
+            <a
+              href="/api/exports/products"
+              className="rounded-xl border border-white/10 px-4 py-3 text-center text-sm font-black text-slate-200 transition hover:bg-white/10"
+            >
+              Export Products
+            </a>
             <p className="text-sm text-slate-400">Product Usage</p>
             <p className="mt-1 text-2xl font-black text-white">
               {activeProducts.length} / {productLimit}

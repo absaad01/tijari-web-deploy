@@ -105,6 +105,12 @@ export default async function SalesPage() {
               </p>
             </Link>
           </div>
+          <a
+            href="/api/exports/sales"
+            className="rounded-2xl border border-white/10 bg-[#020617]/70 px-4 py-3 text-center text-sm font-black text-slate-200 transition hover:bg-white/10"
+          >
+            Export Sales
+          </a>
         </div>
       </div>
 

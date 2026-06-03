@@ -106,6 +106,12 @@ export default async function PurchasesPage() {
               </p>
             </Link>
           </div>
+          <a
+            href="/api/exports/stock-in"
+            className="rounded-2xl border border-white/10 bg-[#020617]/70 px-4 py-3 text-center text-sm font-black text-slate-200 transition hover:bg-white/10"
+          >
+            Export Stock-In
+          </a>
         </div>
       </div>
 
