@@ -6,6 +6,7 @@ import {
   type SaleActionState,
 } from "@/app/(dashboard)/dashboard/sales/actions";
 import type { SaleCartItem, SaleFormProduct } from "@/types/sales.types";
+import { FormattedNumberInput } from "@/components/forms/FormattedNumberInput";
 
 type CreateSaleFormProps = {
   products: SaleFormProduct[];
@@ -28,7 +29,7 @@ export function CreateSaleForm({ products }: CreateSaleFormProps) {
   );
 
   const [selectedProductId, setSelectedProductId] = useState("");
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState(0);
   const [sellingPrice, setSellingPrice] = useState(0);
   const [cart, setCart] = useState<SaleCartItem[]>([]);
   const [localError, setLocalError] = useState("");
@@ -68,7 +69,7 @@ export function CreateSaleForm({ products }: CreateSaleFormProps) {
     const product = products.find((item) => item.id === productId);
 
     setSellingPrice(product?.selling_price ?? 0);
-    setQuantity(1);
+    setQuantity(0);
   }
 
   function addToCart() {
@@ -246,12 +247,12 @@ export function CreateSaleForm({ products }: CreateSaleFormProps) {
             <label className="mb-2 block text-sm font-bold text-slate-200">
               Quantity sold
             </label>
-            <input
-              type="number"
-              min="1"
-              value={quantity}
-              onChange={(event) => setQuantity(Number(event.target.value))}
-              className="w-full rounded-xl border border-white/10 bg-[#020617] px-4 py-3 text-white outline-none focus:border-[#10B981]"
+            <FormattedNumberInput
+              key={`sale-quantity-${selectedProductId}`}
+              defaultValue={0}
+              placeholder="Quantity sold"
+              required
+              onValueChange={setQuantity}
             />
           </div>
 
@@ -259,13 +260,13 @@ export function CreateSaleForm({ products }: CreateSaleFormProps) {
             <label className="mb-2 block text-sm font-bold text-slate-200">
               Selling price
             </label>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={sellingPrice}
-              onChange={(event) => setSellingPrice(Number(event.target.value))}
-              className="w-full rounded-xl border border-white/10 bg-[#020617] px-4 py-3 text-white outline-none focus:border-[#10B981]"
+            <FormattedNumberInput
+              key={`sale-price-${selectedProductId}`}
+              defaultValue={sellingPrice}
+              placeholder="Selling price"
+              allowDecimal
+              required
+              onValueChange={setSellingPrice}
             />
           </div>
         </div>

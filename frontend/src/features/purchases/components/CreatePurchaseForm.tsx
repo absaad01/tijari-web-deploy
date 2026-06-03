@@ -6,6 +6,7 @@ import {
   type PurchaseActionState,
 } from "@/app/(dashboard)/dashboard/purchases/actions";
 import type { PurchaseFormProduct } from "@/types/purchase.types";
+import { FormattedNumberInput } from "@/components/forms/FormattedNumberInput";
 
 type CreatePurchaseFormProps = {
   products: PurchaseFormProduct[];
@@ -28,7 +29,7 @@ export function CreatePurchaseForm({ products }: CreatePurchaseFormProps) {
   );
 
   const [selectedProductId, setSelectedProductId] = useState("");
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState(0);
   const [costPrice, setCostPrice] = useState(0);
 
   const selectedProduct = useMemo(() => {
@@ -84,6 +85,7 @@ export function CreatePurchaseForm({ products }: CreatePurchaseFormProps) {
               setSelectedProductId(productId);
 
               const product = products.find((item) => item.id === productId);
+              setQuantity(0);
               setCostPrice(product?.cost_price ?? 0);
             }}
             className="w-full rounded-xl border border-white/10 bg-[#020617] px-4 py-3 text-white outline-none focus:border-[#10B981] disabled:cursor-not-allowed disabled:opacity-60"
@@ -111,14 +113,13 @@ export function CreatePurchaseForm({ products }: CreatePurchaseFormProps) {
             <label className="mb-2 block text-sm font-bold text-slate-200">
               Quantity bought
             </label>
-            <input
+            <FormattedNumberInput
+              key={`quantity-${selectedProductId}`}
               name="quantity"
-              type="number"
-              min="1"
+              defaultValue={0}
+              placeholder="Quantity bought"
               required
-              value={quantity}
-              onChange={(event) => setQuantity(Number(event.target.value))}
-              className="w-full rounded-xl border border-white/10 bg-[#020617] px-4 py-3 text-white outline-none focus:border-[#10B981]"
+              onValueChange={setQuantity}
             />
           </div>
 
@@ -126,15 +127,14 @@ export function CreatePurchaseForm({ products }: CreatePurchaseFormProps) {
             <label className="mb-2 block text-sm font-bold text-slate-200">
               Cost price per unit
             </label>
-            <input
+            <FormattedNumberInput
+              key={`cost-${selectedProductId}-${costPrice}`}
               name="cost_price"
-              type="number"
-              min="0"
-              step="0.01"
+              defaultValue={costPrice}
+              placeholder="Cost price per unit"
+              allowDecimal
               required
-              value={costPrice}
-              onChange={(event) => setCostPrice(Number(event.target.value))}
-              className="w-full rounded-xl border border-white/10 bg-[#020617] px-4 py-3 text-white outline-none focus:border-[#10B981]"
+              onValueChange={setCostPrice}
             />
           </div>
         </div>

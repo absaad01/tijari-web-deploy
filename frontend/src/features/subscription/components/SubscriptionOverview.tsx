@@ -1,4 +1,12 @@
 import Link from "next/link";
+import {
+  getPlanDisplayName,
+  PLAN_DESCRIPTIONS,
+  PLAN_LABELS,
+  PLAN_PRICES,
+  PLAN_LIMITS,
+  type InternalPlan,
+} from "@/lib/subscription/plans";
 import type {
   BusinessSubscription,
   SubscriptionUsage,
@@ -9,38 +17,55 @@ type SubscriptionOverviewProps = {
   usage: SubscriptionUsage;
 };
 
-const planCards = [
+const planCards: {
+  key: InternalPlan;
+  name: string;
+  price: string;
+  description: string;
+  features: string[];
+}[] = [
   {
-    name: "Free",
-    price: "₦0",
-    description: "For testing Tijari before committing.",
+    key: "starter",
+    name: PLAN_LABELS.starter,
+    price: PLAN_PRICES.starter,
+    description: PLAN_DESCRIPTIONS.starter,
     features: [
-      "25 products",
-      "50 sales/month",
-      "1 user",
-      "Watermarked invoice",
+      PLAN_LIMITS.starter.products,
+      PLAN_LIMITS.starter.sales,
+      PLAN_LIMITS.starter.staff,
+      "Inventory management",
+      "Sales and receipts",
+      "Activity log",
+      "14-day free trial",
     ],
   },
   {
-    name: "Starter",
-    price: "₦10,000",
-    description: "For small businesses managing daily stock and sales.",
+    key: "pro",
+    name: PLAN_LABELS.pro,
+    price: PLAN_PRICES.pro,
+    description: PLAN_DESCRIPTIONS.pro,
     features: [
-      "500 products",
-      "2,000 sales/month",
-      "Full invoices",
-      "Dashboard analytics",
+      PLAN_LIMITS.pro.products,
+      PLAN_LIMITS.pro.sales,
+      PLAN_LIMITS.pro.staff,
+      "Full dashboard analytics",
+      "Receipts and invoices",
+      "Activity log",
+      "CSV import/export later",
     ],
   },
   {
-    name: "Business",
-    price: "₦25,000",
-    description: "For growing businesses that need more capacity.",
+    key: "business",
+    name: PLAN_LABELS.business,
+    price: PLAN_PRICES.business,
+    description: PLAN_DESCRIPTIONS.business,
     features: [
-      "5,000 products",
-      "15,000 sales/month",
-      "Up to 5 staff",
+      PLAN_LIMITS.business.products,
+      PLAN_LIMITS.business.sales,
+      PLAN_LIMITS.business.staff,
+      "Advanced activity logs",
       "Priority support",
+      "Staff roles later",
     ],
   },
 ];
@@ -50,7 +75,9 @@ function usagePercent(used: number, limit: number) {
   return Math.min((used / limit) * 100, 100);
 }
 
-function formatDate(value: string) {
+function formatDate(value?: string | null) {
+  if (!value) return "Not set";
+
   return new Intl.DateTimeFormat("en-NG", {
     dateStyle: "medium",
   }).format(new Date(value));
@@ -87,7 +114,7 @@ export function SubscriptionOverview({
           <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 px-5 py-4">
             <p className="text-xs text-emerald-200">Current Plan</p>
             <p className="mt-1 text-2xl font-black uppercase text-emerald-300">
-              {subscription.plan}
+              {getPlanDisplayName(subscription.plan)}
             </p>
           </div>
         </div>
@@ -170,8 +197,8 @@ export function SubscriptionOverview({
           <div className="mt-5 rounded-2xl border border-amber-400/20 bg-amber-400/10 p-4">
             <p className="font-bold text-amber-300">Manual activation</p>
             <p className="mt-2 text-sm leading-6 text-amber-100">
-              When a business pays, update their plan from Supabase using the
-              admin subscription function.
+              New users receive a 14-day Starter trial. Paid activation can be
+              handled manually for now, then automated later with Paystack.
             </p>
           </div>
 
@@ -187,7 +214,7 @@ export function SubscriptionOverview({
       <div className="grid gap-5 lg:grid-cols-3">
         {planCards.map((plan) => {
           const isCurrent =
-            plan.name.toLowerCase() === subscription.plan.toLowerCase();
+            plan.key.toLowerCase() === subscription.plan.toLowerCase();
 
           return (
             <article

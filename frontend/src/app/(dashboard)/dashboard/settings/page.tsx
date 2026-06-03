@@ -48,17 +48,19 @@ export default async function SettingsPage() {
         .from("subscriptions")
         .select(
           `
-          id,
-          business_id,
-          plan,
-          status,
-          product_limit,
-          sales_limit_per_month,
-          staff_limit,
-          storage_limit_mb,
-          current_period_start,
-          current_period_end
-        `,
+            id,
+            business_id,
+            plan,
+            status,
+            product_limit,
+            sales_limit_per_month,
+            staff_limit,
+            storage_limit_mb,
+            trial_started_at,
+            trial_ends_at,
+            current_period_start,
+            current_period_end
+          `,
         )
         .eq("business_id", businessId)
         .single()

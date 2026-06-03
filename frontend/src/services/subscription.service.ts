@@ -2,6 +2,12 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 
+type SubscriptionLike = {
+  status: string;
+  trial_ends_at?: string | null;
+  current_period_end?: string | null;
+};
+
 export async function getCurrentBusinessContext() {
   const supabase = await createClient();
 
@@ -39,6 +45,37 @@ export function getStartOfCurrentMonthIso() {
   return date.toISOString();
 }
 
+function isTrialExpired(subscription: SubscriptionLike) {
+  if (subscription.status !== "trialing") return false;
+
+  const trialEnd =
+    subscription.trial_ends_at ?? subscription.current_period_end;
+
+  if (!trialEnd) return true;
+
+  return new Date(trialEnd).getTime() <= Date.now();
+}
+
+function assertSubscriptionUsable(subscription: SubscriptionLike) {
+  if (subscription.status === "active") {
+    return;
+  }
+
+  if (subscription.status === "trialing") {
+    if (isTrialExpired(subscription)) {
+      throw new Error(
+        "Your 14-day trial has expired. Upgrade your plan to continue.",
+      );
+    }
+
+    return;
+  }
+
+  throw new Error(
+    "Your subscription is not active. Please renew or upgrade your plan.",
+  );
+}
+
 export async function getSubscriptionOrThrow(
   supabase: Awaited<ReturnType<typeof createClient>>,
   businessId: string,
@@ -55,6 +92,8 @@ export async function getSubscriptionOrThrow(
       sales_limit_per_month,
       staff_limit,
       storage_limit_mb,
+      trial_started_at,
+      trial_ends_at,
       current_period_start,
       current_period_end
     `,
@@ -66,9 +105,7 @@ export async function getSubscriptionOrThrow(
     throw new Error("Subscription not found.");
   }
 
-  if (subscription.status !== "active") {
-    throw new Error("Subscription is not active.");
-  }
+  assertSubscriptionUsable(subscription);
 
   return subscription;
 }
@@ -144,10 +181,10 @@ export async function enforceMonthlySalesLimit() {
   return {
     supabase,
     businessId,
-    userId,
-    actorName,
     subscription,
     salesUsedThisMonth,
     salesLimit,
+    userId,
+    actorName,
   };
 }

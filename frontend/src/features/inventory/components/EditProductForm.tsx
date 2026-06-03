@@ -6,6 +6,7 @@ import {
   type InventoryActionState,
 } from "@/app/(dashboard)/dashboard/inventory/actions";
 import type { Product } from "@/types/product.types";
+import { FormattedNumberInput } from "@/components/forms/FormattedNumberInput";
 
 type EditProductFormProps = {
   product: Product;
@@ -73,13 +74,11 @@ export function EditProductForm({ product }: EditProductFormProps) {
           <label className="mb-2 block text-sm font-bold text-slate-200">
             Quantity
           </label>
-          <input
+          <FormattedNumberInput
             name="quantity"
-            type="number"
-            min="0"
             defaultValue={product.quantity}
+            placeholder="0"
             required
-            className="w-full rounded-xl border border-white/10 bg-[#020617] px-4 py-3 text-white outline-none focus:border-[#10B981]"
           />
         </div>
 
@@ -87,14 +86,12 @@ export function EditProductForm({ product }: EditProductFormProps) {
           <label className="mb-2 block text-sm font-bold text-slate-200">
             Cost price
           </label>
-          <input
+          <FormattedNumberInput
             name="cost_price"
-            type="number"
-            min="0"
-            step="0.01"
             defaultValue={product.cost_price}
+            placeholder="Cost price"
+            allowDecimal
             required
-            className="w-full rounded-xl border border-white/10 bg-[#020617] px-4 py-3 text-white outline-none focus:border-[#10B981]"
           />
         </div>
 
@@ -102,14 +99,12 @@ export function EditProductForm({ product }: EditProductFormProps) {
           <label className="mb-2 block text-sm font-bold text-slate-200">
             Selling price
           </label>
-          <input
+          <FormattedNumberInput
             name="selling_price"
-            type="number"
-            min="0"
-            step="0.01"
             defaultValue={product.selling_price}
+            placeholder="Selling price"
+            allowDecimal
             required
-            className="w-full rounded-xl border border-white/10 bg-[#020617] px-4 py-3 text-white outline-none focus:border-[#10B981]"
           />
         </div>
 
@@ -117,13 +112,12 @@ export function EditProductForm({ product }: EditProductFormProps) {
           <label className="mb-2 block text-sm font-bold text-slate-200">
             Low stock threshold
           </label>
-          <input
+          <FormattedNumberInput
             name="low_stock_threshold"
-            type="number"
-            min="0"
             defaultValue={product.low_stock_threshold}
+            placeholder="5"
             required
-            className="w-full rounded-xl border border-white/10 bg-[#020617] px-4 py-3 text-white outline-none focus:border-[#10B981]"
+            hideZero={false}
           />
         </div>
 

@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
 import { saleSchema } from "@/features/sales/schemas/sale.schema";
 import { enforceMonthlySalesLimit } from "@/services/subscription.service";
 import { getActivityContext, logActivity } from "@/services/activity.service";
@@ -11,18 +10,6 @@ export type SaleActionState = {
   error?: string;
   message?: string;
 };
-
-async function requireSignedInSupabase() {
-  const supabase = await createClient();
-
-  const { data, error } = await supabase.auth.getClaims();
-
-  if (error || !data?.claims?.sub) {
-    throw new Error("You must be logged in.");
-  }
-
-  return supabase;
-}
 
 export async function createSaleAction(
   _prevState: SaleActionState,

@@ -8,6 +8,18 @@ type EnsureBusinessOnboardingParams = {
   phone: string;
 };
 
+function getTrialDates() {
+  const trialStartedAt = new Date();
+  const trialEndsAt = new Date();
+
+  trialEndsAt.setDate(trialEndsAt.getDate() + 14);
+
+  return {
+    trialStartedAt: trialStartedAt.toISOString(),
+    trialEndsAt: trialEndsAt.toISOString(),
+  };
+}
+
 export async function ensureBusinessOnboarding({
   userId,
   fullName,
@@ -55,7 +67,7 @@ export async function ensureBusinessOnboarding({
           owner_id: userId,
           name: businessName,
           phone,
-          plan: "free",
+          plan: "starter",
         })
         .select("id")
         .single();
@@ -75,7 +87,7 @@ export async function ensureBusinessOnboarding({
       .update({
         name: businessName,
         phone,
-        plan: "free",
+        plan: "starter",
       })
       .eq("id", businessId);
 
@@ -104,27 +116,36 @@ export async function ensureBusinessOnboarding({
     throw new Error(`Profile setup failed: ${profileUpsertError.message}`);
   }
 
-  const { error: subscriptionUpsertError } = await adminSupabase
+  const { data: existingSubscription } = await adminSupabase
     .from("subscriptions")
-    .upsert(
-      {
+    .select("id")
+    .eq("business_id", businessId)
+    .maybeSingle();
+
+  if (!existingSubscription) {
+    const { trialStartedAt, trialEndsAt } = getTrialDates();
+
+    const { error: subscriptionInsertError } = await adminSupabase
+      .from("subscriptions")
+      .insert({
         business_id: businessId,
-        plan: "free",
-        status: "active",
+        plan: "starter",
+        status: "trialing",
         product_limit: 25,
         sales_limit_per_month: 50,
         staff_limit: 1,
         storage_limit_mb: 0,
-      },
-      {
-        onConflict: "business_id",
-      },
-    );
+        trial_started_at: trialStartedAt,
+        trial_ends_at: trialEndsAt,
+        current_period_start: trialStartedAt,
+        current_period_end: trialEndsAt,
+      });
 
-  if (subscriptionUpsertError) {
-    throw new Error(
-      `Subscription setup failed: ${subscriptionUpsertError.message}`,
-    );
+    if (subscriptionInsertError) {
+      throw new Error(
+        `Subscription setup failed: ${subscriptionInsertError.message}`,
+      );
+    }
   }
 
   const { error: preferencesUpsertError } = await adminSupabase

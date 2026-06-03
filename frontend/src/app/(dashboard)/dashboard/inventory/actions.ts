@@ -1,8 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 import { productSchema } from "@/features/inventory/schemas/product.schema";
 import { enforceProductLimit } from "@/services/subscription.service";
 import { getActivityContext, logActivity } from "@/services/activity.service";
@@ -11,34 +9,6 @@ export type InventoryActionState = {
   error?: string;
   message?: string;
 };
-
-async function getUserBusinessId() {
-  const supabase = await createClient();
-
-  const { data: claimsData, error: claimsError } =
-    await supabase.auth.getClaims();
-
-  if (claimsError || !claimsData?.claims?.sub) {
-    redirect("/login");
-  }
-
-  const userId = claimsData.claims.sub;
-
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("business_id")
-    .eq("id", userId)
-    .single();
-
-  if (profileError || !profile?.business_id) {
-    throw new Error("Business workspace not found.");
-  }
-
-  return {
-    supabase,
-    businessId: profile.business_id as string,
-  };
-}
 
 function cleanText(value: unknown) {
   const text = String(value ?? "").trim();

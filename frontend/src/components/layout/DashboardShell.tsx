@@ -6,9 +6,17 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { signOutAction } from "@/app/(auth)/actions";
 
+type TrialInfo = {
+  status: string | null;
+  trialEndsAt: string | null;
+  currentPeriodEnd: string | null;
+};
+
 type DashboardShellProps = {
   businessName: string;
   plan: string;
+  trialInfo?: TrialInfo;
+  feedbackUrl?: string | null;
   children: React.ReactNode;
 };
 
@@ -22,13 +30,38 @@ const navItems = [
   ["Settings", "/dashboard/settings"],
 ];
 
+function getDaysLeft(value?: string | null) {
+  if (!value) return null;
+
+  const diff = new Date(value).getTime() - Date.now();
+
+  return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+}
+
+function getTrialMessage(daysLeft: number | null) {
+  if (daysLeft === null) return "Your Starter trial is active.";
+  if (daysLeft <= 0) return "Your Starter trial has expired.";
+  if (daysLeft === 1) return "Your Starter trial ends tomorrow.";
+
+  return `Your Starter trial has ${daysLeft} days left.`;
+}
+
 export function DashboardShell({
   businessName,
   plan,
+  trialInfo,
+  feedbackUrl,
   children,
 }: DashboardShellProps) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const trialEndsAt = trialInfo?.trialEndsAt ?? trialInfo?.currentPeriodEnd;
+  const daysLeft =
+    trialInfo?.status === "trialing" ? getDaysLeft(trialEndsAt) : null;
+
+  const showTrialBanner = trialInfo?.status === "trialing";
+  const trialExpired = showTrialBanner && daysLeft === 0;
 
   function closeSidebar() {
     setSidebarOpen(false);
@@ -78,6 +111,57 @@ export function DashboardShell({
           </div>
         </div>
       </header>
+
+      {showTrialBanner && (
+        <div
+          className={`border-b px-4 py-3 sm:px-6 lg:px-8 ${
+            trialExpired
+              ? "border-red-400/20 bg-red-400/10"
+              : "border-emerald-400/20 bg-emerald-400/10"
+          }`}
+        >
+          <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p
+                className={`text-sm font-black ${
+                  trialExpired ? "text-red-300" : "text-emerald-300"
+                }`}
+              >
+                {getTrialMessage(daysLeft)}
+              </p>
+
+              <p className="mt-1 text-xs leading-5 text-slate-300">
+                Keep testing Tijari. Upgrade when you are ready to continue
+                after your trial.
+              </p>
+            </div>
+
+            <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+              {feedbackUrl && (
+                <a
+                  href={feedbackUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-xl border border-white/10 px-4 py-2 text-center text-xs font-black text-slate-200 transition hover:bg-white/10"
+                >
+                  Give Feedback
+                </a>
+              )}
+
+              <Link
+                href="/dashboard/settings"
+                className={`rounded-xl px-4 py-2 text-center text-xs font-black transition ${
+                  trialExpired
+                    ? "bg-red-400 text-[#020617] hover:bg-red-300"
+                    : "bg-[#10B981] text-[#020617] hover:bg-emerald-400"
+                }`}
+              >
+                View Plans
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
 
       {sidebarOpen && (
         <div className="fixed inset-0 z-70 lg:hidden">
@@ -138,6 +222,16 @@ export function DashboardShell({
             </nav>
 
             <div className="absolute bottom-0 left-0 right-0 border-t border-white/10 p-4">
+              {feedbackUrl && (
+                <a
+                  href={feedbackUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mb-3 block w-full rounded-2xl border border-[#10B981]/30 bg-[#10B981]/10 px-4 py-4 text-center text-sm font-black text-[#10B981]"
+                >
+                  Give Beta Feedback
+                </a>
+              )}
               <form action={signOutAction}>
                 <button
                   type="submit"
