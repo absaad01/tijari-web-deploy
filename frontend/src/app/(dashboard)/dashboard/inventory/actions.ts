@@ -2,8 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { productSchema } from "@/features/inventory/schemas/product.schema";
-import { enforceProductLimit } from "@/services/subscription.service";
+import {
+  enforceProductLimit,
+  getCurrentBusinessContext,
+  getSubscriptionOrThrow,
+} from "@/services/subscription.service";
 import { getActivityContext, logActivity } from "@/services/activity.service";
+import { parseCsv } from "@/lib/csv";
 
 export type InventoryActionState = {
   error?: string;
@@ -268,4 +273,171 @@ export async function softDeleteProductAction(
   revalidatePath("/dashboard/inventory");
   revalidatePath("/dashboard/activity");
   revalidatePath("/dashboard");
+}
+
+export async function importProductsAction(
+  _prevState: InventoryActionState,
+  formData: FormData,
+): Promise<InventoryActionState> {
+  try {
+    const file = formData.get("csv_file");
+
+    if (!(file instanceof File)) {
+      return {
+        error: "Upload a valid CSV file.",
+      };
+    }
+
+    if (!file.name.toLowerCase().endsWith(".csv")) {
+      return {
+        error: "Only CSV files are allowed.",
+      };
+    }
+
+    const csvText = await file.text();
+    const rows = parseCsv(csvText);
+
+    if (rows.length === 0) {
+      return {
+        error: "CSV file is empty.",
+      };
+    }
+
+    if (rows.length > 500) {
+      return {
+        error: "You can import a maximum of 500 products at once.",
+      };
+    }
+
+    const { supabase, businessId, userId, actorName } =
+      await getCurrentBusinessContext();
+
+    const subscription = await getSubscriptionOrThrow(supabase, businessId);
+
+    const { count: productsUsed, error: countError } = await supabase
+      .from("products")
+      .select("id", {
+        count: "exact",
+        head: true,
+      })
+      .eq("business_id", businessId)
+      .eq("is_deleted", false);
+
+    if (countError) {
+      return {
+        error: countError.message,
+      };
+    }
+
+    const productLimit = subscription.product_limit ?? 25;
+
+    if ((productsUsed ?? 0) + rows.length > productLimit) {
+      return {
+        error: `Import blocked. This would exceed your product limit of ${productLimit}.`,
+      };
+    }
+
+    const productsToInsert = rows.map((row, index) => {
+      const rowNumber = index + 2;
+
+      const name = row.name?.trim();
+      const costPrice = Number(String(row.cost_price ?? "").replace(/,/g, ""));
+      const sellingPrice = Number(
+        String(row.selling_price ?? "").replace(/,/g, ""),
+      );
+
+      const quantity = Number(String(row.quantity || "0").replace(/,/g, ""));
+      const lowStockThreshold = Number(
+        String(row.low_stock_threshold || "5").replace(/,/g, ""),
+      );
+
+      if (!name) {
+        throw new Error(`Row ${rowNumber}: product name is required.`);
+      }
+
+      if (!Number.isFinite(quantity) || quantity < 0) {
+        throw new Error(`Row ${rowNumber}: quantity must be 0 or more.`);
+      }
+
+      if (!Number.isFinite(costPrice) || costPrice < 0) {
+        throw new Error(`Row ${rowNumber}: cost_price must be 0 or more.`);
+      }
+
+      if (!Number.isFinite(sellingPrice) || sellingPrice < 0) {
+        throw new Error(`Row ${rowNumber}: selling_price must be 0 or more.`);
+      }
+
+      if (!Number.isFinite(lowStockThreshold) || lowStockThreshold < 0) {
+        throw new Error(
+          `Row ${rowNumber}: low_stock_threshold must be 0 or more.`,
+        );
+      }
+
+      return {
+        business_id: businessId,
+        name,
+        sku: row.sku?.trim() ? row.sku.trim().toUpperCase() : null,
+        description: row.description?.trim() || null,
+        quantity,
+        cost_price: costPrice,
+        selling_price: sellingPrice,
+        low_stock_threshold: lowStockThreshold,
+      };
+    });
+
+    const { data: insertedProducts, error } = await supabase
+      .from("products")
+      .insert(productsToInsert)
+      .select("id, name, sku, quantity, cost_price, selling_price");
+
+    if (error) {
+      const message = error.message.toLowerCase();
+
+      if (message.includes("duplicate")) {
+        return {
+          error:
+            "Import failed because one or more SKUs already exist. Check your CSV and try again.",
+        };
+      }
+
+      if (message.includes("product limit reached")) {
+        return {
+          error:
+            "Product limit reached. Upgrade your plan to add more products.",
+        };
+      }
+
+      return {
+        error: error.message,
+      };
+    }
+
+    await logActivity({
+      businessId,
+      actorId: userId,
+      actorName,
+      action: "product.imported",
+      entityType: "product",
+      entityId: null,
+      entityLabel: "CSV import",
+      summary: `Imported ${insertedProducts?.length ?? 0} product(s) from CSV.`,
+      metadata: {
+        count: insertedProducts?.length ?? 0,
+        products: insertedProducts ?? [],
+      },
+    });
+
+    revalidatePath("/dashboard/inventory");
+    revalidatePath("/dashboard/activity");
+    revalidatePath("/dashboard");
+
+    return {
+      message: `Imported ${insertedProducts?.length ?? 0} product(s) successfully.`,
+    };
+  } catch (error) {
+    return {
+      error:
+        error instanceof Error ? error.message : "Could not import products.",
+    };
+  }
 }

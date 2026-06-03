@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { CreateProductForm } from "@/features/inventory/components/CreateProductForm";
 import { InventoryProductList } from "@/features/inventory/components/InventoryProductList";
 import type { Product } from "@/types/product.types";
+import Link from "next/link";
 
 export default async function InventoryPage() {
   const { supabase, userId } = await requireUser();
@@ -49,6 +50,12 @@ export default async function InventoryPage() {
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-[#020617]/70 px-5 py-4">
+            <Link
+              href="/dashboard/inventory/import"
+              className="rounded-xl bg-[#10B981] px-4 py-3 text-center text-sm font-black text-[#020617] transition hover:bg-emerald-400"
+            >
+              Import Products
+            </Link>
             <a
               href="/api/exports/products"
               className="rounded-xl border border-white/10 px-4 py-3 text-center text-sm font-black text-slate-200 transition hover:bg-white/10"
