@@ -15,35 +15,41 @@ import {
 
 export const pricingPlans = [
   {
-    name: "Free",
-    price: "₦0",
+    name: "Starter",
+    price: "₦1,000",
     period: "/month",
-    description: "For testing Tijari before committing.",
+    description:
+      "For very small shops starting proper stock, sales, and receipt tracking.",
     features: [
+      "14-day free trial",
       "25 products",
       "50 sales/month",
-      "Basic dashboard",
-      "Watermarked invoices",
-      "1 user account",
+      "Inventory management",
+      "Stock-in and sales tracking",
+      "Receipts and invoices",
+      "Activity log",
     ],
-    cta: "Start Free",
+    cta: "Start Free Trial",
+    href: "/signup",
     popular: false,
   },
   {
-    name: "Starter",
+    name: "Pro",
     price: "₦10,000",
     period: "/month",
-    description: "For small businesses managing daily sales and inventory.",
+    description:
+      "For active small businesses that need more capacity and better daily control.",
     features: [
-      "Up to 500 products",
-      "Up to 2,000 sales/month",
-      "Full invoice generation",
-      "Dashboard analytics",
-      "Low stock alerts",
-      "1 user account",
-      "Email support",
+      "500 products",
+      "2,000 sales/month",
+      "Full dashboard analytics",
+      "Receipts and invoices",
+      "Activity log",
+      "CSV import/export",
+      "Priority beta support",
     ],
-    cta: "Choose Starter",
+    cta: "Start Free Trial",
+    href: "/signup",
     popular: true,
   },
   {
@@ -51,17 +57,17 @@ export const pricingPlans = [
     price: "₦25,000",
     period: "/month",
     description:
-      "For growing businesses that need more capacity and visibility.",
+      "For growing businesses with larger inventory, staff needs, and stronger control.",
     features: [
-      "Up to 5,000 products",
-      "Up to 15,000 sales/month",
-      "Advanced dashboard",
-      "Profit tracking",
-      "Invoice customization",
-      "Up to 5 staff accounts",
+      "5,000 products",
+      "15,000 sales/month",
+      "Advanced activity records",
+      "Staff roles later",
+      "More storage",
       "Priority support",
     ],
-    cta: "Choose Business",
+    cta: "Start Free Trial",
+    href: "/signup",
     popular: false,
   },
 ];
@@ -174,7 +180,7 @@ export const faqs = [
   {
     question: "Can I use Tijari for free?",
     answer:
-      "Yes. The free tier lets you test the platform with limited products and sales.",
+      "Every plan starts with a 14-day free trial with full access, no card required. After the trial, you choose a paid plan starting at ₦1,000/month to keep going.",
   },
   {
     question: "Will Tijari work offline?",

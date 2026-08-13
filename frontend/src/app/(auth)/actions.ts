@@ -69,7 +69,12 @@ export async function signUpAction(
       email: email.toLowerCase(),
       password,
       options: {
-        emailRedirectTo: `${origin}/auth/callback`,
+        // NOTE: this must match the actual route file location. The route
+        // lives at src/app/(auth)/callback/route.ts — the "(auth)" segment
+        // is a route group and does NOT appear in the URL, so the real path
+        // is "/callback", not "/auth/callback". The old value here 404'd on
+        // every email confirmation link.
+        emailRedirectTo: `${origin}/callback`,
         data: {
           full_name: fullName,
           business_name: businessName,
@@ -208,6 +213,97 @@ export async function signInAction(
 
   revalidatePath("/", "layout");
   redirect("/dashboard");
+}
+
+export async function signInWithGoogleAction() {
+  const supabase = await createClient();
+  const origin = (await headers()).get("origin");
+
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${origin}/callback?next=/dashboard`,
+    },
+  });
+
+  if (error || !data?.url) {
+    redirect("/login?message=Could not start Google sign-in. Try again.");
+  }
+
+  redirect(data.url);
+}
+
+const onboardSchema = z.object({
+  businessName: z.string().min(2, "Business name is required."),
+  phone: z.string().optional(),
+});
+
+export async function completeOnboardingAction(
+  _prevState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
+  const parsed = onboardSchema.safeParse({
+    businessName: formData.get("businessName"),
+    phone: formData.get("phone") || undefined,
+  });
+
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Invalid business details.",
+    };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/login");
+  }
+
+  let phone = parsed.data.phone?.trim() ?? "";
+
+  if (phone) {
+    try {
+      phone = normalizeNigerianPhone(phone);
+    } catch (error) {
+      return {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Enter a valid Nigerian phone number, or leave it blank.",
+      };
+    }
+  }
+
+  const fullName =
+    (user.user_metadata?.full_name as string | undefined) ||
+    (user.user_metadata?.name as string | undefined) ||
+    user.email?.split("@")[0] ||
+    "Business Owner";
+
+  try {
+    await ensureBusinessOnboarding({
+      userId: user.id,
+      fullName,
+      businessName: parsed.data.businessName,
+      email: user.email ?? "",
+      phone,
+    });
+  } catch (error) {
+    return {
+      error:
+        error instanceof Error
+          ? error.message
+          : "Could not finish setting up your business.",
+    };
+  }
+
+  const next = (formData.get("next") as string) || "/dashboard";
+
+  revalidatePath("/", "layout");
+  redirect(next);
 }
 
 export async function signOutAction() {

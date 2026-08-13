@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { EditProductForm } from "@/features/inventory/components/EditProductForm";
+import { RegisterUnitForm } from "@/features/inventory/components/RegisterUnitForm";
+import { UnitsList } from "@/features/inventory/components/UnitsList";
 import type { Product } from "@/types/product.types";
 
 export default async function EditProductPage({
@@ -25,6 +27,12 @@ export default async function EditProductPage({
     notFound();
   }
 
+  const { data: units } = await supabase
+    .from("product_units")
+    .select("id, imei1, imei2, status")
+    .eq("product_id", productId)
+    .order("created_at", { ascending: false });
+
   return (
     <section className="space-y-6">
       <Link
@@ -35,6 +43,19 @@ export default async function EditProductPage({
       </Link>
 
       <EditProductForm product={product as Product} />
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <RegisterUnitForm
+          productId={product.id}
+          defaultCostPrice={Number(product.cost_price)}
+        />
+        <div>
+          <h3 className="mb-3 font-black text-white">
+            Registered units ({units?.length ?? 0})
+          </h3>
+          <UnitsList units={units ?? []} />
+        </div>
+      </div>
     </section>
   );
 }

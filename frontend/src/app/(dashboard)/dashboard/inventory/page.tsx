@@ -49,23 +49,27 @@ export default async function InventoryPage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-[#020617]/70 px-5 py-4">
-            <Link
-              href="/dashboard/inventory/import"
-              className="rounded-xl bg-[#10B981] px-4 py-3 text-center text-sm font-black text-[#020617] transition hover:bg-emerald-400"
-            >
-              Import Products
-            </Link>
-            <a
-              href="/api/exports/products"
-              className="rounded-xl border border-white/10 px-4 py-3 text-center text-sm font-black text-slate-200 transition hover:bg-white/10"
-            >
-              Export Products
-            </a>
-            <p className="text-sm text-slate-400">Product Usage</p>
-            <p className="mt-1 text-2xl font-black text-white">
-              {activeProducts.length} / {productLimit}
-            </p>
+          <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-white/10 bg-[#020617]/70 px-5 py-4 sm:min-w-70">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Link
+                href="/dashboard/inventory/import"
+                className="rounded-xl bg-[#10B981] px-4 py-3 text-center text-sm font-black text-[#020617] transition hover:bg-emerald-400"
+              >
+                Import Products
+              </Link>
+              <a
+                href="/api/exports/products"
+                className="rounded-xl border border-white/10 px-4 py-3 text-center text-sm font-black text-slate-200 transition hover:bg-white/10"
+              >
+                Export Products
+              </a>
+            </div>
+            <div>
+              <p className="text-sm text-slate-400">Product Usage</p>
+              <p className="mt-1 text-2xl font-black text-white">
+                {activeProducts.length} / {productLimit}
+              </p>
+            </div>
           </div>
         </div>
       </div>

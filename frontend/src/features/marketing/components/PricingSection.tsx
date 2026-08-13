@@ -1,62 +1,12 @@
 import Link from "next/link";
+import { pricingPlans as basePricingPlans } from "../data/landing-content";
 
-const pricingPlans = [
-  {
-    name: "Starter",
-    price: "₦1,000",
-    period: "/month",
-    description:
-      "For very small shops starting proper stock, sales, and receipt tracking.",
-    features: [
-      "14-day free trial",
-      "25 products",
-      "50 sales/month",
-      "Inventory management",
-      "Stock-in and sales tracking",
-      "Receipts and invoices",
-      "Activity log",
-    ],
-    cta: "Start Free Trial",
-    href: "/signup",
-  },
-  {
-    name: "Pro",
-    price: "₦10,000",
-    period: "/month",
-    description:
-      "For active small businesses that need more capacity and better daily control.",
-    features: [
-      "500 products",
-      "2,000 sales/month",
-      "Full dashboard analytics",
-      "Receipts and invoices",
-      "Activity log",
-      "CSV import/export",
-      "Priority beta support",
-    ],
-    cta: "Start Free Trial",
-    href: "/signup",
-    highlighted: true,
-  },
-  {
-    name: "Business",
-    price: "₦25,000",
-    period: "/month",
-    description:
-      "For growing businesses with larger inventory, staff needs, and stronger control.",
-    features: [
-      "5,000 products",
-      "15,000 sales/month",
-      "Advanced activity records",
-      "Staff roles later",
-      "More storage",
-      "Priority support",
-      "Best for growing shops",
-    ],
-    cta: "Start Free Trial",
-    href: "/signup",
-  },
-];
+// Single source of truth: edit prices/features in data/landing-content.ts.
+// (PricingSection and the FAQ both read from that file, so they can't drift apart again.)
+const pricingPlans = basePricingPlans.map((plan) => ({
+  ...plan,
+  highlighted: plan.popular,
+}));
 
 export function PricingSection() {
   return (

@@ -150,9 +150,11 @@ export function SalesHistory({
             key={sale.id}
             className="rounded-2xl border border-white/10 bg-[#020617]/60 p-4"
           >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="font-black text-white">{sale.sale_number}</h3>
+            <div className="flex min-w-0 items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="truncate font-black text-white">
+                  {sale.sale_number}
+                </h3>
                 <p className="mt-1 text-sm text-slate-500">
                   {formatDate(
                     deletedView && sale.deleted_at
@@ -176,16 +178,16 @@ export function SalesHistory({
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-              <div>
+              <div className="min-w-0">
                 <p className="text-slate-500">Amount</p>
-                <p className="font-bold text-[#10B981]">
+                <p className="break-words font-bold text-[#10B981]">
                   {formatCurrency(Number(sale.total_amount))}
                 </p>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <p className="text-slate-500">Profit</p>
-                <p className="font-bold text-slate-200">
+                <p className="break-words font-bold text-slate-200">
                   {formatCurrency(Number(sale.total_profit))}
                 </p>
               </div>
