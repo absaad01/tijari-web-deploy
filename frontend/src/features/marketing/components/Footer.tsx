@@ -1,10 +1,39 @@
 import Link from "next/link";
 
-const footerLinks = {
-  Product: ["Features", "Pricing", "Dashboard", "Invoicing"],
-  Company: ["About", "Contact", "Careers"],
-  Support: ["Help Center", "WhatsApp", "Status"],
-};
+// TODO(Absaad): swap the placeholder hrefs below (mailto / #) for real
+// destinations once About, Careers, Help Center, Status, and a WhatsApp
+// number exist. Nothing here should stay pointed at "#" once you're
+// onboarding real shops — a dead footer link is a small trust hit.
+const footerLinks: {
+  title: string;
+  links: { label: string; href: string }[];
+}[] = [
+  {
+    title: "Product",
+    links: [
+      { label: "Features", href: "/#features" },
+      { label: "Pricing", href: "/#pricing" },
+      { label: "Dashboard", href: "/login" },
+      { label: "Invoicing", href: "/#features" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { label: "About", href: "/contact" },
+      { label: "Contact", href: "/contact" },
+      { label: "Careers", href: "/contact" },
+    ],
+  },
+  {
+    title: "Support",
+    links: [
+      { label: "Help Center", href: "/contact" },
+      { label: "WhatsApp", href: "mailto:hello@tijari.app" },
+      { label: "Status", href: "/contact" },
+    ],
+  },
+];
 
 export function Footer() {
   return (
@@ -29,18 +58,18 @@ export function Footer() {
         </div>
 
         <div className="grid gap-8 sm:grid-cols-3">
-          {Object.entries(footerLinks).map(([title, links]) => (
-            <div key={title}>
-              <h3 className="font-black">{title}</h3>
+          {footerLinks.map((group) => (
+            <div key={group.title} className="min-w-0">
+              <h3 className="font-black">{group.title}</h3>
               <ul className="mt-4 space-y-3">
-                {links.map((link) => (
-                  <li key={link}>
-                    <a
-                      href="#"
+                {group.links.map((link) => (
+                  <li key={link.label}>
+                    <Link
+                      href={link.href}
                       className="text-sm text-slate-400 transition hover:text-white"
                     >
-                      {link}
-                    </a>
+                      {link.label}
+                    </Link>
                   </li>
                 ))}
               </ul>

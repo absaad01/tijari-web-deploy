@@ -127,21 +127,23 @@ export function ProductTable({ products }: ProductTableProps) {
             </div>
 
             <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
-              <div>
+              <div className="min-w-0">
                 <p className="text-slate-500">Qty</p>
-                <p className="font-black text-white">{product.quantity}</p>
+                <p className="break-words font-black text-white">
+                  {product.quantity}
+                </p>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <p className="text-slate-500">Cost</p>
-                <p className="font-bold text-slate-200">
+                <p className="break-words font-bold text-slate-200">
                   {formatCurrency(product.cost_price)}
                 </p>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <p className="text-slate-500">Selling</p>
-                <p className="font-bold text-[#10B981]">
+                <p className="break-words font-bold text-[#10B981]">
                   {formatCurrency(product.selling_price)}
                 </p>
               </div>

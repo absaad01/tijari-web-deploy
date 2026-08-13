@@ -119,8 +119,8 @@ export function ReceiptDocument({
                 key={item.id}
                 className="grid gap-3 p-4 sm:grid-cols-[1.5fr_0.5fr_0.7fr_0.8fr] sm:gap-0"
               >
-                <div>
-                  <p className="font-bold">{item.product_name}</p>
+                <div className="min-w-0">
+                  <p className="break-words font-bold">{item.product_name}</p>
                   <p className="mt-1 text-xs text-slate-500">
                     {item.product_sku ?? "No SKU"}
                   </p>

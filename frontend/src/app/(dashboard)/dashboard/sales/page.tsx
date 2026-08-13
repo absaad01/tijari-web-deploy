@@ -111,6 +111,12 @@ export default async function SalesPage() {
           >
             Export Sales
           </a>
+          <Link
+            href="/dashboard/sales/scan"
+            className="rounded-2xl bg-[#10B981] px-4 py-3 text-center text-sm font-black text-[#020617] transition hover:bg-emerald-400"
+          >
+            Scan to Sell
+          </Link>
         </div>
       </div>
 

@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { signInAction, type AuthActionState } from "@/app/(auth)/actions";
+import {
+  signInAction,
+  signInWithGoogleAction,
+  type AuthActionState,
+} from "@/app/(auth)/actions";
+import { GoogleButton } from "./GoogleButton";
 
 const initialState: AuthActionState = {};
 
@@ -13,7 +18,18 @@ export function LoginForm() {
   );
 
   return (
-    <form action={formAction} className="space-y-5">
+    <div className="space-y-5">
+      <form action={signInWithGoogleAction}>
+        <GoogleButton label="Continue with Google" />
+      </form>
+
+      <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wide text-slate-500">
+        <span className="h-px flex-1 bg-white/10" />
+        or
+        <span className="h-px flex-1 bg-white/10" />
+      </div>
+
+      <form action={formAction} className="space-y-5">
       {state.error && (
         <div className="rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-200">
           {state.error}
@@ -76,6 +92,7 @@ export function LoginForm() {
           Create an account
         </Link>
       </p>
-    </form>
+      </form>
+    </div>
   );
 }
