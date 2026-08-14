@@ -1,9 +1,10 @@
 import Link from "next/link";
 
-// TODO(Absaad): swap the placeholder hrefs below (mailto / #) for real
-// destinations once About, Careers, Help Center, Status, and a WhatsApp
-// number exist. Nothing here should stay pointed at "#" once you're
-// onboarding real shops — a dead footer link is a small trust hit.
+// TODO(Absaad): About, Careers, Help Center, and Status still point at
+// /contact as a placeholder — swap them for real pages once they exist.
+// WhatsApp is wired to your real number now.
+const WHATSAPP_LINK = "https://wa.me/2348080031809";
+
 const footerLinks: {
   title: string;
   links: { label: string; href: string }[];
@@ -29,7 +30,7 @@ const footerLinks: {
     title: "Support",
     links: [
       { label: "Help Center", href: "/contact" },
-      { label: "WhatsApp", href: "mailto:hello@tijari.app" },
+      { label: "WhatsApp", href: WHATSAPP_LINK },
       { label: "Status", href: "/contact" },
     ],
   },

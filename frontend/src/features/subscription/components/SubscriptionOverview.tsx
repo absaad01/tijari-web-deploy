@@ -7,6 +7,7 @@ import {
   PLAN_LIMITS,
   type InternalPlan,
 } from "@/lib/subscription/plans";
+import { RequestUpgradeButton } from "./RequestUpgradeButton";
 import type {
   BusinessSubscription,
   SubscriptionUsage,
@@ -202,11 +203,13 @@ export function SubscriptionOverview({
             </p>
           </div>
 
+          <RequestUpgradeButton currentPlan={subscription.plan} />
+
           <Link
-            href="/dashboard/settings"
-            className="mt-5 inline-flex w-full justify-center rounded-xl bg-[#10B981] px-5 py-4 text-sm font-black text-[#020617] transition hover:bg-emerald-400"
+            href="/contact"
+            className="mt-3 inline-flex w-full justify-center text-xs font-bold text-slate-500 transition hover:text-white"
           >
-            Request Upgrade
+            Have questions first? Contact us
           </Link>
         </div>
       </div>

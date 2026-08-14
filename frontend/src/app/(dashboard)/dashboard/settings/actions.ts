@@ -4,12 +4,58 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { normalizeNigerianPhone } from "@/lib/phone";
-import { logActivity } from "@/services/activity.service";
+import { logActivity, getActivityContext } from "@/services/activity.service";
 
 export type SettingsActionState = {
   error?: string;
   message?: string;
 };
+
+const upgradeRequestSchema = z.object({
+  plan: z.enum(["starter", "pro", "business"]),
+});
+
+// No payment automation yet (V1 — manual activation, same as the
+// existing "Upgrade for V1" copy already says). This just makes sure
+// the request doesn't vanish into nothing: it's logged to the
+// business's own activity feed, and the caller (RequestUpgradeButton)
+// opens a WhatsApp chat to Absaad with the details pre-filled so he
+// can action it.
+export async function requestUpgradeAction(rawPlan: string): Promise<{
+  error?: string;
+  businessName?: string;
+}> {
+  const parsed = upgradeRequestSchema.safeParse({ plan: rawPlan });
+
+  if (!parsed.success) {
+    return { error: "Invalid plan selected." };
+  }
+
+  const { supabase, businessId, userId, actorName } =
+    await getActivityContext();
+
+  const { data: business } = await supabase
+    .from("businesses")
+    .select("name")
+    .eq("id", businessId)
+    .single();
+
+  const businessName = business?.name ?? "Your business";
+
+  await logActivity({
+    businessId,
+    actorId: userId,
+    actorName,
+    action: "subscription.upgrade_requested",
+    entityType: "subscription",
+    summary: `${actorName} requested an upgrade to the ${parsed.data.plan} plan.`,
+    metadata: { plan: parsed.data.plan },
+  });
+
+  revalidatePath("/dashboard/activity");
+
+  return { businessName };
+}
 
 const businessProfileSchema = z.object({
   full_name: z.string().min(2, "Full name is required."),
