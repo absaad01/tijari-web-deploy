@@ -18,7 +18,9 @@ export default async function SalesPage() {
   const { data: products } = businessId
     ? await supabase
         .from("products")
-        .select("id, name, sku, quantity, selling_price, cost_price")
+        .select(
+          "id, name, sku, quantity, selling_price, cost_price, category, phone_type, ram_gb, rom_gb",
+        )
         .eq("business_id", businessId)
         .eq("is_deleted", false)
         .order("name", { ascending: true })

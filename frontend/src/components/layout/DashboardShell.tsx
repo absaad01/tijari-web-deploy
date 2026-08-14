@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
+import { Menu, X, LayoutDashboard, Package, ScanLine, ShoppingCart } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { signOutAction } from "@/app/(auth)/actions";
+import { InstallPrompt } from "./InstallPrompt";
 
 type TrialInfo = {
   status: string | null;
@@ -28,6 +29,17 @@ const navItems = [
   ["Invoices", "/dashboard/invoices"],
   ["Activity", "/dashboard/activity"],
   ["Settings", "/dashboard/settings"],
+];
+
+// The persistent bottom tab bar on mobile. Kept short on purpose — this
+// is meant to stop people reaching for the hamburger for the four
+// things they do constantly. Everything else stays behind "More",
+// which opens the same full menu as the hamburger always has.
+const bottomTabItems = [
+  { label: "Home", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Inventory", href: "/dashboard/inventory", icon: Package },
+  { label: "Sell", href: "/dashboard/sales/scan", icon: ScanLine },
+  { label: "Sales", href: "/dashboard/sales", icon: ShoppingCart },
 ];
 
 function getDaysLeft(value?: string | null) {
@@ -268,8 +280,44 @@ export function DashboardShell({
           </nav>
         </aside>
 
-        <main className="min-w-0 pb-10">{children}</main>
+        <main className="min-w-0 pb-24 lg:pb-10">{children}</main>
       </div>
+
+      <InstallPrompt />
+
+      {/* Bottom tab bar — mobile only. Desktop keeps the sidebar. */}
+      <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[#020617]/95 backdrop-blur-xl lg:hidden">
+        <div className="grid grid-cols-5">
+          {bottomTabItems.map(({ label, href, icon: Icon }) => {
+            const isActive =
+              href === "/dashboard"
+                ? pathname === href
+                : pathname.startsWith(href);
+
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`flex min-w-0 flex-col items-center gap-1 py-2.5 text-[11px] font-bold transition ${
+                  isActive ? "text-[#10B981]" : "text-slate-400"
+                }`}
+              >
+                <Icon size={20} />
+                <span className="truncate">{label}</span>
+              </Link>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            className="flex min-w-0 flex-col items-center gap-1 py-2.5 text-[11px] font-bold text-slate-400 transition"
+          >
+            <Menu size={20} />
+            <span className="truncate">More</span>
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import {
   createSaleAction,
   type SaleActionState,
@@ -29,6 +30,8 @@ export function CreateSaleForm({ products }: CreateSaleFormProps) {
   );
 
   const [selectedProductId, setSelectedProductId] = useState("");
+  const [productSearch, setProductSearch] = useState("");
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [quantity, setQuantity] = useState(0);
   const [sellingPrice, setSellingPrice] = useState(0);
   const [cart, setCart] = useState<SaleCartItem[]>([]);
@@ -43,6 +46,7 @@ export function CreateSaleForm({ products }: CreateSaleFormProps) {
     if (result.message) {
       setCart([]);
       setSelectedProductId("");
+      setProductSearch("");
       setQuantity(1);
       setSellingPrice(0);
       setLocalError("");
@@ -55,6 +59,16 @@ export function CreateSaleForm({ products }: CreateSaleFormProps) {
     return products.find((product) => product.id === selectedProductId);
   }, [products, selectedProductId]);
 
+  const filteredProducts = useMemo(() => {
+    const query = productSearch.trim().toLowerCase();
+    if (!query) return products;
+    return products.filter(
+      (product) =>
+        product.name.toLowerCase().includes(query) ||
+        product.sku?.toLowerCase().includes(query),
+    );
+  }, [products, productSearch]);
+
   const totalAmount = cart.reduce(
     (sum, item) => sum + item.quantity * item.selling_price,
     0,
@@ -65,9 +79,11 @@ export function CreateSaleForm({ products }: CreateSaleFormProps) {
   function handleProductChange(productId: string) {
     setSelectedProductId(productId);
     setLocalError("");
+    setPickerOpen(false);
 
     const product = products.find((item) => item.id === productId);
 
+    setProductSearch(product ? product.name : "");
     setSellingPrice(product?.selling_price ?? 0);
     setQuantity(0);
   }
@@ -213,24 +229,57 @@ export function CreateSaleForm({ products }: CreateSaleFormProps) {
             Product
           </label>
 
-          <select
-            value={selectedProductId}
-            onChange={(event) => handleProductChange(event.target.value)}
-            disabled={!hasProducts}
-            className="w-full rounded-xl border border-white/10 bg-[#020617] px-4 py-3 text-white outline-none focus:border-[#10B981] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <option value="">Select product</option>
-            {products.map((product) => (
-              <option
-                key={product.id}
-                value={product.id}
-                disabled={product.quantity <= 0}
-              >
-                {product.name} {product.sku ? `(${product.sku})` : ""} —{" "}
-                {product.quantity} left
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <Search
+              size={16}
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+            />
+            <input
+              value={productSearch}
+              onChange={(event) => {
+                setProductSearch(event.target.value);
+                setPickerOpen(true);
+                if (selectedProductId) setSelectedProductId("");
+              }}
+              onFocus={() => setPickerOpen(true)}
+              onBlur={() => {
+                // Let a click on a dropdown item register before closing.
+                setTimeout(() => setPickerOpen(false), 150);
+              }}
+              disabled={!hasProducts}
+              placeholder="Search products by name or SKU..."
+              className="w-full rounded-xl border border-white/10 bg-[#020617] py-3 pl-11 pr-4 text-white outline-none placeholder:text-slate-500 focus:border-[#10B981] disabled:cursor-not-allowed disabled:opacity-60"
+            />
+
+            {pickerOpen && hasProducts && (
+              <div className="absolute z-20 mt-2 max-h-72 w-full overflow-y-auto rounded-xl border border-white/10 bg-[#0F172A] shadow-2xl">
+                {filteredProducts.length === 0 && (
+                  <p className="px-4 py-3 text-sm text-slate-500">
+                    No matching products.
+                  </p>
+                )}
+
+                {filteredProducts.map((product) => (
+                  <button
+                    key={product.id}
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => handleProductChange(product.id)}
+                    disabled={product.quantity <= 0}
+                    className="flex w-full min-w-0 items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <span className="min-w-0 truncate text-sm font-bold text-white">
+                      {product.name}
+                      {product.sku ? ` (${product.sku})` : ""}
+                    </span>
+                    <span className="shrink-0 text-xs text-slate-500">
+                      {product.quantity} left
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
           {selectedProduct && (
             <p className="mt-2 text-xs text-slate-500">

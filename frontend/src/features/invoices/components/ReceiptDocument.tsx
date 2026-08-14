@@ -124,6 +124,14 @@ export function ReceiptDocument({
                   <p className="mt-1 text-xs text-slate-500">
                     {item.product_sku ?? "No SKU"}
                   </p>
+                  {(item.colour || item.imei1) && (
+                    <p className="mt-1 break-words text-xs text-slate-500">
+                      {item.colour && <span>{item.colour}</span>}
+                      {item.colour && item.imei1 && <span> • </span>}
+                      {item.imei1 && <span>IMEI: {item.imei1}</span>}
+                      {item.imei2 && <span> / {item.imei2}</span>}
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex justify-between text-sm sm:block sm:text-right">

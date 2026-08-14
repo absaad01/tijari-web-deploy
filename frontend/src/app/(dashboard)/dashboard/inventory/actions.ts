@@ -32,6 +32,10 @@ export async function createProductAction(
     cost_price: formData.get("cost_price"),
     selling_price: formData.get("selling_price"),
     low_stock_threshold: formData.get("low_stock_threshold"),
+    category: formData.get("category") || "other",
+    phone_type: formData.get("phone_type") || undefined,
+    ram_gb: formData.get("ram_gb") || undefined,
+    rom_gb: formData.get("rom_gb") || undefined,
   });
 
   if (!parsed.success) {
@@ -55,6 +59,16 @@ export async function createProductAction(
       cost_price: values.cost_price,
       selling_price: values.selling_price,
       low_stock_threshold: values.low_stock_threshold,
+      category: values.category,
+      phone_type: values.category === "phone" ? values.phone_type : null,
+      ram_gb:
+        values.category === "phone" && values.phone_type === "smartphone"
+          ? values.ram_gb
+          : null,
+      rom_gb:
+        values.category === "phone" && values.phone_type === "smartphone"
+          ? values.rom_gb
+          : null,
     };
 
     const { data: product, error } = await supabase
@@ -138,6 +152,13 @@ export async function updateProductAction(
     cost_price: formData.get("cost_price"),
     selling_price: formData.get("selling_price"),
     low_stock_threshold: formData.get("low_stock_threshold"),
+    // category/phone_type are set once at creation and aren't editable
+    // here, so we don't collect them from this form. ram_gb/rom_gb can
+    // still be corrected later (e.g. you mis-entered ROM), so those do
+    // come from the edit form when present.
+    category: "other",
+    ram_gb: formData.get("ram_gb") || undefined,
+    rom_gb: formData.get("rom_gb") || undefined,
   });
 
   if (!parsed.success) {
@@ -155,7 +176,7 @@ export async function updateProductAction(
     const { data: oldProduct, error: oldProductError } = await supabase
       .from("products")
       .select(
-        "id, name, sku, description, quantity, cost_price, selling_price, low_stock_threshold",
+        "id, name, sku, description, quantity, cost_price, selling_price, low_stock_threshold, category, phone_type, ram_gb, rom_gb",
       )
       .eq("id", productId)
       .eq("business_id", businessId)
@@ -176,6 +197,15 @@ export async function updateProductAction(
       cost_price: values.cost_price,
       selling_price: values.selling_price,
       low_stock_threshold: values.low_stock_threshold,
+      // category/phone_type intentionally omitted — left untouched.
+      ram_gb:
+        oldProduct.phone_type === "smartphone"
+          ? (values.ram_gb ?? oldProduct.ram_gb)
+          : oldProduct.ram_gb,
+      rom_gb:
+        oldProduct.phone_type === "smartphone"
+          ? (values.rom_gb ?? oldProduct.rom_gb)
+          : oldProduct.rom_gb,
     };
 
     const { data: updatedProduct, error } = await supabase

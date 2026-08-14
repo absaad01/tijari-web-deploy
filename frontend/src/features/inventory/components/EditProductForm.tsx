@@ -70,6 +70,36 @@ export function EditProductForm({ product }: EditProductFormProps) {
           />
         </div>
 
+        {product.phone_type === "smartphone" && (
+          <>
+            <div>
+              <label className="mb-2 block text-sm font-bold text-slate-200">
+                RAM (GB)
+              </label>
+              <input
+                name="ram_gb"
+                type="number"
+                min={1}
+                defaultValue={product.ram_gb ?? ""}
+                className="w-full rounded-xl border border-white/10 bg-[#020617] px-4 py-3 text-white outline-none focus:border-[#10B981]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-bold text-slate-200">
+                ROM (GB)
+              </label>
+              <input
+                name="rom_gb"
+                type="number"
+                min={1}
+                defaultValue={product.rom_gb ?? ""}
+                className="w-full rounded-xl border border-white/10 bg-[#020617] px-4 py-3 text-white outline-none focus:border-[#10B981]"
+              />
+            </div>
+          </>
+        )}
+
         <div>
           <label className="mb-2 block text-sm font-bold text-slate-200">
             Quantity

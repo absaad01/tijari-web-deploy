@@ -1,0 +1,302 @@
+"use client";
+
+import { useActionState, useMemo, useState } from "react";
+import { ArrowLeft, ScanLine, Search } from "lucide-react";
+import { ImeiScanner } from "./ImeiScanner";
+import {
+  createSaleAction,
+  type SaleActionState,
+} from "@/app/(dashboard)/dashboard/sales/actions";
+import type { SaleFormProduct } from "@/types/sales.types";
+import { FormattedNumberInput } from "@/components/forms/FormattedNumberInput";
+
+const initialState: SaleActionState = {};
+
+const commonColours = [
+  "Black",
+  "White",
+  "Gold",
+  "Silver",
+  "Blue",
+  "Green",
+  "Red",
+];
+
+function formatCurrency(value: number) {
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+function describeProduct(product: SaleFormProduct) {
+  if (product.phone_type === "smartphone" && product.ram_gb && product.rom_gb) {
+    return `${product.name} — ${product.ram_gb}/${product.rom_gb}GB`;
+  }
+  return product.name;
+}
+
+export function ScanSellFlow({
+  phoneProducts,
+  onCancel,
+}: {
+  phoneProducts: SaleFormProduct[];
+  onCancel: () => void;
+}) {
+  const [search, setSearch] = useState("");
+  const [selectedProduct, setSelectedProduct] =
+    useState<SaleFormProduct | null>(null);
+  const [colour, setColour] = useState("");
+  const [customColour, setCustomColour] = useState("");
+  const [sellingPrice, setSellingPrice] = useState(0);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [imei, setImei] = useState("");
+
+  const [state, formAction, isPending] = useActionState(
+    createSaleAction,
+    initialState,
+  );
+
+  const filteredProducts = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return phoneProducts;
+    return phoneProducts.filter(
+      (p) =>
+        p.name.toLowerCase().includes(query) ||
+        p.sku?.toLowerCase().includes(query),
+    );
+  }, [phoneProducts, search]);
+
+  const effectiveColour = colour === "Other" ? customColour : colour;
+  const canScan = Boolean(selectedProduct && effectiveColour.trim());
+
+  function pickProduct(product: SaleFormProduct) {
+    setSelectedProduct(product);
+    setSellingPrice(product.selling_price);
+  }
+
+  function reset() {
+    setSelectedProduct(null);
+    setColour("");
+    setCustomColour("");
+    setSellingPrice(0);
+    setImei("");
+    setSearch("");
+  }
+
+  // --- Step 1: pick the phone ---
+  if (!selectedProduct) {
+    return (
+      <div className="rounded-3xl border border-white/10 bg-[#1E293B]/70 p-5">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="flex items-center gap-2 text-sm font-bold text-slate-400 transition hover:text-white"
+        >
+          <ArrowLeft size={16} /> Back
+        </button>
+
+        <h2 className="mt-4 text-xl font-black text-white">Select the phone</h2>
+
+        <div className="relative mt-4">
+          <Search
+            size={16}
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+          />
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search phone by name..."
+            autoFocus
+            className="w-full rounded-xl border border-white/10 bg-[#020617] py-3 pl-11 pr-4 text-white outline-none placeholder:text-slate-500 focus:border-[#10B981]"
+          />
+        </div>
+
+        <div className="mt-4 max-h-96 space-y-2 overflow-y-auto">
+          {filteredProducts.length === 0 && (
+            <p className="py-6 text-center text-sm text-slate-500">
+              No matching phones in stock.
+            </p>
+          )}
+
+          {filteredProducts.map((product) => (
+            <button
+              key={product.id}
+              type="button"
+              onClick={() => pickProduct(product)}
+              className="flex w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-left transition hover:border-[#10B981]/40 hover:bg-white/10"
+            >
+              <span className="min-w-0">
+                <span className="block truncate font-bold text-white">
+                  {describeProduct(product)}
+                </span>
+                <span className="text-xs text-slate-500">
+                  {product.quantity} in stock
+                </span>
+              </span>
+              <span className="shrink-0 text-sm font-bold text-[#10B981]">
+                {formatCurrency(product.selling_price)}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // --- Step 2 + 3: colour, then scan (unblurs once colour is set) ---
+  return (
+    <div className="rounded-3xl border border-white/10 bg-[#1E293B]/70 p-5">
+      <button
+        type="button"
+        onClick={reset}
+        className="flex items-center gap-2 text-sm font-bold text-slate-400 transition hover:text-white"
+      >
+        <ArrowLeft size={16} /> Choose a different phone
+      </button>
+
+      <h2 className="mt-4 text-xl font-black text-white">
+        {describeProduct(selectedProduct)}
+      </h2>
+
+      {state.error && (
+        <div className="mt-4 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-200">
+          {state.error}
+        </div>
+      )}
+
+      <div className="mt-5">
+        <label className="mb-2 block text-sm font-bold text-slate-200">
+          Colour
+        </label>
+        <div className="flex flex-wrap gap-2">
+          {[...commonColours, "Other"].map((option) => (
+            <button
+              key={option}
+              type="button"
+              onClick={() => setColour(option)}
+              className={`rounded-full border px-4 py-2 text-sm font-bold transition ${
+                colour === option
+                  ? "border-[#10B981] bg-[#10B981]/10 text-[#10B981]"
+                  : "border-white/10 text-slate-300 hover:bg-white/10"
+              }`}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+
+        {colour === "Other" && (
+          <input
+            value={customColour}
+            onChange={(event) => setCustomColour(event.target.value)}
+            placeholder="Enter colour"
+            autoFocus
+            className="mt-3 w-full rounded-xl border border-white/10 bg-[#020617] px-4 py-3 text-white outline-none placeholder:text-slate-500 focus:border-[#10B981]"
+          />
+        )}
+      </div>
+
+      <div className="mt-5">
+        <label className="mb-2 block text-sm font-bold text-slate-200">
+          Selling price
+        </label>
+        <FormattedNumberInput
+          key={`price-${selectedProduct.id}`}
+          defaultValue={sellingPrice}
+          allowDecimal
+          onValueChange={setSellingPrice}
+        />
+      </div>
+
+      {!imei ? (
+        <button
+          type="button"
+          onClick={() => canScan && setScannerOpen(true)}
+          disabled={!canScan}
+          title={!canScan ? "Choose a colour first" : undefined}
+          className={`mt-6 flex w-full items-center justify-center gap-2 rounded-xl px-5 py-4 text-sm font-black transition ${
+            canScan
+              ? "bg-[#10B981] text-[#020617] hover:bg-emerald-400"
+              : "cursor-not-allowed bg-white/5 text-slate-500 blur-[1px]"
+          }`}
+        >
+          <ScanLine size={18} />
+          Scan IMEI
+        </button>
+      ) : (
+        <div className="mt-6 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-4">
+          <p className="text-xs text-slate-300">IMEI</p>
+          <p className="font-mono font-bold text-white">{imei}</p>
+          <button
+            type="button"
+            onClick={() => setImei("")}
+            className="mt-2 text-xs font-bold text-slate-400 hover:text-white"
+          >
+            Rescan
+          </button>
+        </div>
+      )}
+
+      {scannerOpen && (
+        <ImeiScanner
+          onConfirm={(value) => {
+            setImei(value);
+            setScannerOpen(false);
+          }}
+          onClose={() => setScannerOpen(false)}
+        />
+      )}
+
+      {imei && (
+        <form action={formAction} className="mt-6 space-y-4">
+          <input
+            type="hidden"
+            name="items"
+            value={JSON.stringify([
+              {
+                product_id: selectedProduct.id,
+                quantity: 1,
+                selling_price: sellingPrice,
+                imei1: imei,
+                colour: effectiveColour,
+              },
+            ])}
+          />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <input
+              name="customer_name"
+              placeholder="Customer name (optional)"
+              className="w-full rounded-xl border border-white/10 bg-[#020617] px-4 py-3 text-white outline-none placeholder:text-slate-500 focus:border-[#10B981]"
+            />
+            <input
+              name="customer_phone"
+              type="tel"
+              placeholder="Customer phone (optional)"
+              className="w-full rounded-xl border border-white/10 bg-[#020617] px-4 py-3 text-white outline-none placeholder:text-slate-500 focus:border-[#10B981]"
+            />
+          </div>
+
+          <select
+            name="payment_status"
+            defaultValue="paid"
+            className="w-full rounded-xl border border-white/10 bg-[#020617] px-4 py-3 text-white outline-none focus:border-[#10B981]"
+          >
+            <option value="paid">Paid</option>
+            <option value="pending">Pending</option>
+          </select>
+
+          <button
+            type="submit"
+            disabled={isPending}
+            className="w-full rounded-xl bg-[#10B981] px-5 py-4 text-sm font-black text-[#020617] transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isPending ? "Recording sale..." : "Confirm Sale"}
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}

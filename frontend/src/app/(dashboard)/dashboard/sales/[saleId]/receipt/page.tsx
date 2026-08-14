@@ -67,7 +67,10 @@ export default async function SaleReceiptPage({
       product_sku,
       quantity,
       selling_price,
-      total_amount
+      total_amount,
+      imei1,
+      imei2,
+      colour
     `,
     )
     .eq("sale_id", saleId)

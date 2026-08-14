@@ -5,6 +5,10 @@ export type SaleFormProduct = {
   quantity: number;
   selling_price: number;
   cost_price: number;
+  category: "phone" | "other";
+  phone_type: "feature" | "smartphone" | null;
+  ram_gb: number | null;
+  rom_gb: number | null;
 };
 
 export type SaleCartItem = {
@@ -14,6 +18,9 @@ export type SaleCartItem = {
   available_quantity: number;
   quantity: number;
   selling_price: number;
+  imei1?: string;
+  imei2?: string;
+  colour?: string;
 };
 
 export type SaleHistoryItem = {
