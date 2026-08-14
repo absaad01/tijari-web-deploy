@@ -8,6 +8,10 @@ export type Product = {
   cost_price: number;
   selling_price: number;
   low_stock_threshold: number;
+  category: "phone" | "other";
+  phone_type: "feature" | "smartphone" | null;
+  ram_gb: number | null;
+  rom_gb: number | null;
   is_deleted: boolean;
   created_at: string;
   updated_at: string;
@@ -21,4 +25,8 @@ export type ProductFormValues = {
   cost_price: number;
   selling_price: number;
   low_stock_threshold: number;
+  category?: "phone" | "other";
+  phone_type?: "feature" | "smartphone";
+  ram_gb?: number;
+  rom_gb?: number;
 };

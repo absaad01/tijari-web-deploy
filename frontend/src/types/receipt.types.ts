@@ -19,6 +19,9 @@ export type ReceiptSaleItem = {
   quantity: number;
   selling_price: number;
   total_amount: number;
+  imei1: string | null;
+  imei2: string | null;
+  colour: string | null;
 };
 
 export type ReceiptBusiness = {

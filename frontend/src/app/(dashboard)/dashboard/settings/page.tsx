@@ -19,75 +19,73 @@ export default async function SettingsPage() {
 
   const businessId = profile?.business_id;
 
-  const { data: business } = businessId
-    ? await supabase
-        .from("businesses")
-        .select("id, name, phone, address, plan")
-        .eq("id", businessId)
-        .single()
-    : { data: null };
-
-  const { data: preferences } = businessId
-    ? await supabase
-        .from("dashboard_preferences")
-        .select(
-          `
-          show_inventory_worth,
-          show_sales_summary,
-          show_purchase_summary,
-          show_profit_summary,
-          show_low_stock_alerts
-        `,
-        )
-        .eq("business_id", businessId)
-        .single()
-    : { data: null };
-
-  const { data: subscription } = businessId
-    ? await supabase
-        .from("subscriptions")
-        .select(
-          `
-            id,
-            business_id,
-            plan,
-            status,
-            product_limit,
-            sales_limit_per_month,
-            staff_limit,
-            storage_limit_mb,
-            trial_started_at,
-            trial_ends_at,
-            current_period_start,
-            current_period_end
+  // Same fix as the dashboard and layout pages: these five queries are
+  // independent, so run them together instead of one after another.
+  const [
+    { data: business },
+    { data: preferences },
+    { data: subscription },
+    { count: productsUsed },
+    { count: salesUsedThisMonth },
+  ] = businessId
+    ? await Promise.all([
+        supabase
+          .from("businesses")
+          .select("id, name, phone, address, plan")
+          .eq("id", businessId)
+          .single(),
+        supabase
+          .from("dashboard_preferences")
+          .select(
+            `
+            show_inventory_worth,
+            show_sales_summary,
+            show_purchase_summary,
+            show_profit_summary,
+            show_low_stock_alerts
           `,
-        )
-        .eq("business_id", businessId)
-        .single()
-    : { data: null };
-
-  const { count: productsUsed } = businessId
-    ? await supabase
-        .from("products")
-        .select("id", {
-          count: "exact",
-          head: true,
-        })
-        .eq("business_id", businessId)
-        .eq("is_deleted", false)
-    : { count: 0 };
-
-  const { count: salesUsedThisMonth } = businessId
-    ? await supabase
-        .from("sales")
-        .select("id", {
-          count: "exact",
-          head: true,
-        })
-        .eq("business_id", businessId)
-        .eq("is_deleted", false)
-        .gte("created_at", getStartOfCurrentMonthIso())
-    : { count: 0 };
+          )
+          .eq("business_id", businessId)
+          .single(),
+        supabase
+          .from("subscriptions")
+          .select(
+            `
+              id,
+              business_id,
+              plan,
+              status,
+              product_limit,
+              sales_limit_per_month,
+              staff_limit,
+              storage_limit_mb,
+              trial_started_at,
+              trial_ends_at,
+              current_period_start,
+              current_period_end
+            `,
+          )
+          .eq("business_id", businessId)
+          .single(),
+        supabase
+          .from("products")
+          .select("id", { count: "exact", head: true })
+          .eq("business_id", businessId)
+          .eq("is_deleted", false),
+        supabase
+          .from("sales")
+          .select("id", { count: "exact", head: true })
+          .eq("business_id", businessId)
+          .eq("is_deleted", false)
+          .gte("created_at", getStartOfCurrentMonthIso()),
+      ])
+    : [
+        { data: null },
+        { data: null },
+        { data: null },
+        { count: 0 },
+        { count: 0 },
+      ];
 
   if (!profile || !business || !preferences || !subscription) {
     return (

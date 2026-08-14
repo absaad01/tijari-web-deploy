@@ -13,6 +13,7 @@ import {
   DashboardSetupChecklist,
   type SetupChecklistItem,
 } from "@/features/dashboard/components/DashboardSetupChecklist";
+import { DashboardQuickActions } from "@/features/dashboard/components/DashboardQuickActions";
 
 type ProductRow = {
   id: string;
@@ -156,132 +157,120 @@ export default async function DashboardPage() {
     .single();
 
   const businessId = profile?.business_id;
-
-  const { data: business } = businessId
-    ? await supabase
-        .from("businesses")
-        .select("id, name, phone, address, plan, created_at")
-        .eq("id", businessId)
-        .single()
-    : { data: null };
-
-  const { data: subscription } = businessId
-    ? await supabase
-        .from("subscriptions")
-        .select(
-          `
-          plan,
-          status,
-          product_limit,
-          sales_limit_per_month,
-          staff_limit,
-          storage_limit_mb,
-          current_period_end
-        `,
-        )
-        .eq("business_id", businessId)
-        .single()
-    : { data: null };
-
-  const { data: preferences } = businessId
-    ? await supabase
-        .from("dashboard_preferences")
-        .select(
-          `
-          show_inventory_worth,
-          show_sales_summary,
-          show_purchase_summary,
-          show_profit_summary,
-          show_low_stock_alerts
-        `,
-        )
-        .eq("business_id", businessId)
-        .single()
-    : { data: null };
-
-  const { data: products } = businessId
-    ? await supabase
-        .from("products")
-        .select("id, name, sku, quantity, cost_price, low_stock_threshold")
-        .eq("business_id", businessId)
-        .eq("is_deleted", false)
-    : { data: null };
-
   const monthStart = startOfMonth().toISOString();
 
-  const { data: sales } = businessId
-    ? await supabase
-        .from("sales")
-        .select(
-          "id, sale_number, payment_status, total_amount, total_profit, created_at",
-        )
-        .eq("business_id", businessId)
-        .eq("is_deleted", false)
-        .gte("created_at", monthStart)
-        .order("created_at", { ascending: false })
-    : { data: null };
-
-  const { data: saleItems } = businessId
-    ? await supabase
-        .from("sale_items")
-        .select("quantity, created_at")
-        .eq("business_id", businessId)
-        .eq("is_deleted", false)
-        .gte("created_at", monthStart)
-    : { data: null };
-
-  const { data: purchases } = businessId
-    ? await supabase
-        .from("purchase_items")
-        .select("id, product_name, quantity, total_cost, created_at")
-        .eq("business_id", businessId)
-        .eq("is_deleted", false)
-        .gte("created_at", monthStart)
-        .order("created_at", { ascending: false })
-    : { data: null };
-
-  const { count: onboardingProductCount } = businessId
-    ? await supabase
-        .from("products")
-        .select("id", {
-          count: "exact",
-          head: true,
-        })
-        .eq("business_id", businessId)
-        .eq("is_deleted", false)
-    : { count: 0 };
-
-  const { count: onboardingStockInCount } = businessId
-    ? await supabase
-        .from("purchase_items")
-        .select("id", {
-          count: "exact",
-          head: true,
-        })
-        .eq("business_id", businessId)
-        .eq("is_deleted", false)
-    : { count: 0 };
-
-  const { count: onboardingSalesCount } = businessId
-    ? await supabase
-        .from("sales")
-        .select("id", {
-          count: "exact",
-          head: true,
-        })
-        .eq("business_id", businessId)
-        .eq("is_deleted", false)
-    : { count: 0 };
-
-  const { count: onboardingActivityCount } = businessId
-    ? await supabase
-        .from("activity_logs")
-        .select("id", {
-          count: "exact",
-          head: true,
-        })
-        .eq("business_id", businessId)
-    : { count: 0 };
+  // Every query below only depends on businessId, not on each other —
+  // running them one at a time (the original code) meant this page paid
+  // for 11 sequential round-trips before it could render anything.
+  // Promise.all fires them together instead, so the page waits for the
+  // *slowest single query* rather than the *sum of all of them*.
+  const [
+    { data: business },
+    { data: subscription },
+    { data: preferences },
+    { data: products },
+    { data: sales },
+    { data: saleItems },
+    { data: purchases },
+    { count: onboardingProductCount },
+    { count: onboardingStockInCount },
+    { count: onboardingSalesCount },
+    { count: onboardingActivityCount },
+  ] = businessId
+    ? await Promise.all([
+        supabase
+          .from("businesses")
+          .select("id, name, phone, address, plan, created_at")
+          .eq("id", businessId)
+          .single(),
+        supabase
+          .from("subscriptions")
+          .select(
+            `
+            plan,
+            status,
+            product_limit,
+            sales_limit_per_month,
+            staff_limit,
+            storage_limit_mb,
+            current_period_end
+          `,
+          )
+          .eq("business_id", businessId)
+          .single(),
+        supabase
+          .from("dashboard_preferences")
+          .select(
+            `
+            show_inventory_worth,
+            show_sales_summary,
+            show_purchase_summary,
+            show_profit_summary,
+            show_low_stock_alerts
+          `,
+          )
+          .eq("business_id", businessId)
+          .single(),
+        supabase
+          .from("products")
+          .select("id, name, sku, quantity, cost_price, low_stock_threshold")
+          .eq("business_id", businessId)
+          .eq("is_deleted", false),
+        supabase
+          .from("sales")
+          .select(
+            "id, sale_number, payment_status, total_amount, total_profit, created_at",
+          )
+          .eq("business_id", businessId)
+          .eq("is_deleted", false)
+          .gte("created_at", monthStart)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("sale_items")
+          .select("quantity, created_at")
+          .eq("business_id", businessId)
+          .eq("is_deleted", false)
+          .gte("created_at", monthStart),
+        supabase
+          .from("purchase_items")
+          .select("id, product_name, quantity, total_cost, created_at")
+          .eq("business_id", businessId)
+          .eq("is_deleted", false)
+          .gte("created_at", monthStart)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("products")
+          .select("id", { count: "exact", head: true })
+          .eq("business_id", businessId)
+          .eq("is_deleted", false),
+        supabase
+          .from("purchase_items")
+          .select("id", { count: "exact", head: true })
+          .eq("business_id", businessId)
+          .eq("is_deleted", false),
+        supabase
+          .from("sales")
+          .select("id", { count: "exact", head: true })
+          .eq("business_id", businessId)
+          .eq("is_deleted", false),
+        supabase
+          .from("activity_logs")
+          .select("id", { count: "exact", head: true })
+          .eq("business_id", businessId),
+      ])
+    : [
+        { data: null },
+        { data: null },
+        { data: null },
+        { data: null },
+        { data: null },
+        { data: null },
+        { data: null },
+        { count: 0 },
+        { count: 0 },
+        { count: 0 },
+        { count: 0 },
+      ];
 
   const productRows = (products ?? []) as ProductRow[];
   const saleRows = (sales ?? []) as SaleRow[];
@@ -391,6 +380,8 @@ export default async function DashboardPage() {
 
   return (
     <section className="space-y-5">
+      <DashboardQuickActions />
+
       <DashboardSetupChecklist items={setupChecklist} />
 
       <DashboardOverview
