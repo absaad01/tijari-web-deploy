@@ -15,7 +15,7 @@ begin
   end if;
 
   if not exists (select 1 from pg_type where typname = 'subscription_plan') then
-    create type public.subscription_plan as enum ('free', 'starter', 'business');
+    create type public.subscription_plan as enum ('starter', 'pro', 'business');
   end if;
 
   if not exists (select 1 from pg_type where typname = 'subscription_status') then
@@ -47,7 +47,7 @@ create table if not exists public.businesses (
   name text not null,
   phone text,
   address text,
-  plan public.subscription_plan not null default 'free',
+  plan public.subscription_plan not null default 'starter',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -86,7 +86,7 @@ execute function public.set_updated_at();
 create table if not exists public.subscriptions (
   id uuid primary key default gen_random_uuid(),
   business_id uuid not null unique references public.businesses(id) on delete cascade,
-  plan public.subscription_plan not null default 'free',
+  plan public.subscription_plan not null default 'starter',
   status public.subscription_status not null default 'active',
 
   product_limit int not null default 25,
@@ -175,7 +175,7 @@ begin
   );
 
   insert into public.businesses (owner_id, name, plan)
-  values (new.id, new_business_name, 'free')
+  values (new.id, new_business_name, 'starter')
   returning id into new_business_id;
 
   insert into public.profiles (id, business_id, full_name, role)
@@ -192,7 +192,7 @@ begin
   )
   values (
     new_business_id,
-    'free',
+    'starter',
     'active',
     25,
     50,

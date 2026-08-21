@@ -130,6 +130,7 @@ export function ReceiptDocument({
                       {item.colour && item.imei1 && <span> • </span>}
                       {item.imei1 && <span>IMEI: {item.imei1}</span>}
                       {item.imei2 && <span> / {item.imei2}</span>}
+                      {item.imei3 && <span> / {item.imei3}</span>}
                     </p>
                   )}
                 </div>

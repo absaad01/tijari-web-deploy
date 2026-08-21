@@ -70,6 +70,7 @@ export default async function SaleReceiptPage({
       total_amount,
       imei1,
       imei2,
+      imei3,
       colour
     `,
     )

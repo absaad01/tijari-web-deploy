@@ -1,29 +1,48 @@
 "use client";
 
 import { useEffect, useRef, useState, useId } from "react";
-import { X, ScanLine, ScanText, Type, Loader2 } from "lucide-react";
+import { X, ScanLine, ScanText, Type, Loader2, Keyboard } from "lucide-react";
 
 type ImeiScannerProps = {
-  onConfirm: (imei: string) => void;
+  slotLabel: string;
+  alreadyScanned: string[];
+  // An array so a single OCR capture that finds two IMEIs on one label
+  // (common on dual-SIM box stickers) can hand back both at once —
+  // the caller decides how many slots to fill from what's returned.
+  onConfirm: (imeis: string[]) => void;
   onClose: () => void;
+  allowMultiFill?: boolean;
 };
 
 type Mode = "barcode" | "ocr" | "manual";
 
-// A real IMEI is 15 digits (sometimes written with spaces). Pull the
-// longest run of digits out of whatever OCR reads and use that as the
-// best guess — the person still confirms/edits it before it's accepted.
-function extractLikelyImei(rawText: string): string {
+// A real IMEI is 14-16 digits (sometimes written with spaces). Pull
+// every distinct run of that length out of whatever OCR reads —
+// dual-SIM labels print two of these right next to each other, so
+// grabbing only the single longest one (the old approach) silently
+// threw the second one away.
+function extractImeiCandidates(rawText: string): string[] {
   const digitRuns = rawText.match(/\d[\d\s]{10,}\d/g) ?? [];
-  const cleaned = digitRuns.map((run) => run.replace(/\s+/g, ""));
-  const best = cleaned.sort((a, b) => b.length - a.length)[0] ?? "";
-  return best.slice(0, 17);
+  const cleaned = digitRuns
+    .map((run) => run.replace(/\s+/g, ""))
+    .filter((run) => run.length >= 14 && run.length <= 17);
+  return Array.from(new Set(cleaned));
 }
 
-export function ImeiScanner({ onConfirm, onClose }: ImeiScannerProps) {
+export function ImeiScanner({
+  slotLabel,
+  alreadyScanned,
+  onConfirm,
+  onClose,
+  allowMultiFill = false,
+}: ImeiScannerProps) {
   const regionId = useId().replace(/:/g, "");
   const [mode, setMode] = useState<Mode>("barcode");
   const [manualValue, setManualValue] = useState("");
+  const [manualHint, setManualHint] = useState<string | null>(null);
+  const [duplicateWarning, setDuplicateWarning] = useState<string | null>(
+    null,
+  );
 
   const barcodeScannerRef = useRef<import("html5-qrcode").Html5Qrcode | null>(
     null,
@@ -38,9 +57,28 @@ export function ImeiScanner({ onConfirm, onClose }: ImeiScannerProps) {
   const [ocrReady, setOcrReady] = useState(false);
   const [ocrScanning, setOcrScanning] = useState(false);
   const [ocrError, setOcrError] = useState<string | null>(null);
-  const [ocrCandidate, setOcrCandidate] = useState("");
+  const [ocrCandidates, setOcrCandidates] = useState<string[]>([]);
 
-  // --- Barcode mode: same approach as BarcodeScanner ---
+  function isDuplicate(value: string) {
+    return alreadyScanned.includes(value.trim());
+  }
+
+  function tryConfirm(values: string[]) {
+    const cleaned = values.map((v) => v.trim()).filter(Boolean);
+    const duplicate = cleaned.find(isDuplicate);
+
+    if (duplicate) {
+      setDuplicateWarning(
+        `${duplicate} was already scanned for another SIM slot — reposition and try again.`,
+      );
+      return;
+    }
+
+    setDuplicateWarning(null);
+    onConfirm(cleaned);
+  }
+
+  // --- Barcode mode ---
   useEffect(() => {
     if (mode !== "barcode") return;
 
@@ -56,9 +94,9 @@ export function ImeiScanner({ onConfirm, onClose }: ImeiScannerProps) {
 
         await scanner.start(
           { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 260, height: 160 } },
+          { fps: 10, qrbox: { width: 260, height: 100 } },
           (decodedText) => {
-            onConfirm(decodedText.trim());
+            tryConfirm([decodedText]);
           },
           undefined,
         );
@@ -66,10 +104,15 @@ export function ImeiScanner({ onConfirm, onClose }: ImeiScannerProps) {
         if (!cancelled) setBarcodeStarting(false);
       } catch {
         if (!cancelled) {
-          setBarcodeError(
-            "Could not read a barcode. Try reading the IMEI text instead, or type it in.",
-          );
+          // No camera at all (most PCs) or permission was denied — this
+          // is exactly the case a USB barcode scanner covers, since it
+          // types into whatever text field is focused. Drop straight
+          // into manual mode instead of leaving a dead scan screen.
           setBarcodeStarting(false);
+          setMode("manual");
+          setManualHint(
+            "No camera found. Type the IMEI, or scan it with a USB barcode scanner — it types straight into this field.",
+          );
         }
       }
     }
@@ -79,13 +122,22 @@ export function ImeiScanner({ onConfirm, onClose }: ImeiScannerProps) {
     return () => {
       cancelled = true;
       const scanner = barcodeScannerRef.current;
-      if (scanner) {
-        scanner
-          .stop()
+      barcodeScannerRef.current = null;
+
+      if (!scanner) return;
+
+      // html5-qrcode's stop() throws SYNCHRONOUSLY (not a rejected
+      // promise) if the camera isn't actually in a running/paused state
+      // yet. A .catch() on the returned promise doesn't catch a
+      // synchronous throw, so this needs its own try/catch.
+      try {
+        const stopResult = scanner.stop();
+        Promise.resolve(stopResult)
           .then(() => scanner.clear())
           .catch(() => {});
+      } catch {
+        // Scanner was never actually running — nothing to stop.
       }
-      barcodeScannerRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, regionId]);
@@ -99,7 +151,14 @@ export function ImeiScanner({ onConfirm, onClose }: ImeiScannerProps) {
     async function start() {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "environment" },
+          video: {
+            facingMode: "environment",
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+            // @ts-expect-error -- focusMode isn't in the standard lib.dom
+            // constraint types yet, but Chrome on Android honors it.
+            advanced: [{ focusMode: "continuous" }],
+          },
         });
         if (cancelled) {
           stream.getTracks().forEach((track) => track.stop());
@@ -113,8 +172,9 @@ export function ImeiScanner({ onConfirm, onClose }: ImeiScannerProps) {
         setOcrReady(true);
       } catch {
         if (!cancelled) {
-          setOcrError(
-            "Could not access the camera for text reading. Type the IMEI in instead.",
+          setMode("manual");
+          setManualHint(
+            "No camera found. Type the IMEI, or scan it with a USB barcode scanner — it types straight into this field.",
           );
         }
       }
@@ -137,7 +197,7 @@ export function ImeiScanner({ onConfirm, onClose }: ImeiScannerProps) {
 
     setOcrScanning(true);
     setOcrError(null);
-    setOcrCandidate("");
+    setOcrCandidates([]);
 
     try {
       canvas.width = video.videoWidth;
@@ -151,14 +211,14 @@ export function ImeiScanner({ onConfirm, onClose }: ImeiScannerProps) {
         data: { text },
       } = await Tesseract.recognize(canvas, "eng");
 
-      const candidate = extractLikelyImei(text);
+      const candidates = extractImeiCandidates(text);
 
-      if (candidate.length < 14) {
+      if (candidates.length === 0) {
         setOcrError(
           "Couldn't read a clear IMEI. Try again with better lighting, or type it in.",
         );
       } else {
-        setOcrCandidate(candidate);
+        setOcrCandidates(candidates);
       }
     } catch {
       setOcrError("Text reading failed. Try again, or type the IMEI in.");
@@ -170,7 +230,7 @@ export function ImeiScanner({ onConfirm, onClose }: ImeiScannerProps) {
   function handleManualSubmit() {
     const trimmed = manualValue.trim();
     if (trimmed.length < 5) return;
-    onConfirm(trimmed);
+    tryConfirm([trimmed]);
   }
 
   return (
@@ -180,12 +240,12 @@ export function ImeiScanner({ onConfirm, onClose }: ImeiScannerProps) {
           <div className="flex items-center gap-2 text-sm font-black text-white">
             {mode === "ocr" ? (
               <ScanText size={18} className="text-[#10B981]" />
+            ) : mode === "manual" ? (
+              <Keyboard size={18} className="text-[#10B981]" />
             ) : (
               <ScanLine size={18} className="text-[#10B981]" />
             )}
-            {mode === "barcode" && "Scan IMEI barcode"}
-            {mode === "ocr" && "Read IMEI text"}
-            {mode === "manual" && "Type IMEI"}
+            {slotLabel}
           </div>
           <button
             type="button"
@@ -196,6 +256,12 @@ export function ImeiScanner({ onConfirm, onClose }: ImeiScannerProps) {
             <X size={18} />
           </button>
         </div>
+
+        {duplicateWarning && (
+          <p className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
+            {duplicateWarning}
+          </p>
+        )}
 
         {mode === "barcode" && (
           <>
@@ -216,7 +282,8 @@ export function ImeiScanner({ onConfirm, onClose }: ImeiScannerProps) {
             )}
 
             <p className="mt-3 text-center text-xs text-slate-500">
-              Point the camera at the IMEI barcode.
+              Align the frame over just one IMEI barcode. If two are on the
+              same label, scan one now and reposition for the other.
             </p>
 
             <button
@@ -251,7 +318,8 @@ export function ImeiScanner({ onConfirm, onClose }: ImeiScannerProps) {
             )}
 
             <p className="mt-3 text-center text-xs text-slate-500">
-              Line up the printed IMEI digits, hold steady, then capture.
+              Line up the printed IMEI digits, hold steady, then capture. If
+              two IMEIs are on the label, both can come from one capture.
             </p>
 
             <button
@@ -270,23 +338,47 @@ export function ImeiScanner({ onConfirm, onClose }: ImeiScannerProps) {
               )}
             </button>
 
-            {ocrCandidate && (
-              <div className="mt-4 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3">
+            {ocrCandidates.length > 0 && (
+              <div className="mt-4 space-y-2">
                 <p className="text-xs text-slate-300">
-                  We read this — check it matches before confirming:
+                  {ocrCandidates.length > 1
+                    ? "We found more than one IMEI — check them and choose:"
+                    : "We read this — check it matches before confirming:"}
                 </p>
-                <input
-                  value={ocrCandidate}
-                  onChange={(event) => setOcrCandidate(event.target.value)}
-                  className="mt-2 w-full rounded-lg border border-white/10 bg-[#020617] px-3 py-2 font-mono text-white outline-none focus:border-[#10B981]"
-                />
-                <button
-                  type="button"
-                  onClick={() => onConfirm(ocrCandidate.trim())}
-                  className="mt-3 w-full rounded-lg bg-[#10B981] px-4 py-2 text-sm font-black text-[#020617] transition hover:bg-emerald-400"
-                >
-                  Use this IMEI
-                </button>
+
+                {ocrCandidates.map((candidate, index) => (
+                  <div
+                    key={`${candidate}-${index}`}
+                    className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3"
+                  >
+                    <input
+                      value={candidate}
+                      onChange={(event) => {
+                        const next = [...ocrCandidates];
+                        next[index] = event.target.value;
+                        setOcrCandidates(next);
+                      }}
+                      className="w-full rounded-lg border border-white/10 bg-[#020617] px-3 py-2 font-mono text-white outline-none focus:border-[#10B981]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => tryConfirm([candidate])}
+                      className="mt-2 w-full rounded-lg bg-[#10B981] px-4 py-2 text-sm font-black text-[#020617] transition hover:bg-emerald-400"
+                    >
+                      Use for {slotLabel}
+                    </button>
+                  </div>
+                ))}
+
+                {allowMultiFill && ocrCandidates.length >= 2 && (
+                  <button
+                    type="button"
+                    onClick={() => tryConfirm(ocrCandidates)}
+                    className="w-full rounded-xl border border-[#10B981]/40 px-4 py-3 text-sm font-black text-[#10B981] transition hover:bg-[#10B981]/10"
+                  >
+                    Use both — fill this and the next SIM slot
+                  </button>
+                )}
               </div>
             )}
           </>
@@ -294,6 +386,12 @@ export function ImeiScanner({ onConfirm, onClose }: ImeiScannerProps) {
 
         {mode === "manual" && (
           <div className="mt-4">
+            {manualHint && (
+              <p className="mb-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-300">
+                {manualHint}
+              </p>
+            )}
+
             <label className="mb-2 block text-sm font-bold text-slate-200">
               IMEI
             </label>
@@ -325,7 +423,10 @@ export function ImeiScanner({ onConfirm, onClose }: ImeiScannerProps) {
         {mode !== "manual" && (
           <button
             type="button"
-            onClick={() => setMode("manual")}
+            onClick={() => {
+              setManualHint(null);
+              setMode("manual");
+            }}
             className="mt-3 flex w-full items-center justify-center gap-2 text-xs font-bold text-slate-400 transition hover:text-white"
           >
             <Type size={14} />
@@ -333,7 +434,7 @@ export function ImeiScanner({ onConfirm, onClose }: ImeiScannerProps) {
           </button>
         )}
 
-        {mode === "manual" && (
+        {mode === "manual" && manualHint === null && (
           <button
             type="button"
             onClick={() => setMode("barcode")}
