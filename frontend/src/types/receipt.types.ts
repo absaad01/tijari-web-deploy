@@ -21,6 +21,7 @@ export type ReceiptSaleItem = {
   total_amount: number;
   imei1: string | null;
   imei2: string | null;
+  imei3: string | null;
   colour: string | null;
 };
 

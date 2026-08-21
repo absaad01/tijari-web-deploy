@@ -1,31 +1,40 @@
 -- =========================================================
 -- TIJARI LEVEL 8: SUBSCRIPTION ENFORCEMENT
 -- =========================================================
+--
+-- Rewritten: this originally referenced a 'free' plan that doesn't
+-- exist in your subscription_plan enum (that type already existed in
+-- your live database before this migration file existed, and it's
+-- ('starter', 'pro', 'business') — matching the real pricing in
+-- src/lib/subscription/plans.ts). The original also never defined
+-- limits for 'pro' at all. Fixed to match plans.ts exactly:
+--   starter: 25 products / 50 sales / 1 staff / 0MB storage
+--   pro:     500 products / 2,000 sales / 1 staff / 200MB storage
+--   business: 5,000 products / 15,000 sales / 5 staff / 1024MB storage
 
--- Normalize existing subscriptions based on their plan.
 update public.subscriptions
 set
   product_limit = case
-    when plan = 'free' then 25
-    when plan = 'starter' then 500
+    when plan = 'starter' then 25
+    when plan = 'pro' then 500
     when plan = 'business' then 5000
     else product_limit
   end,
   sales_limit_per_month = case
-    when plan = 'free' then 50
-    when plan = 'starter' then 2000
+    when plan = 'starter' then 50
+    when plan = 'pro' then 2000
     when plan = 'business' then 15000
     else sales_limit_per_month
   end,
   staff_limit = case
-    when plan = 'free' then 1
     when plan = 'starter' then 1
+    when plan = 'pro' then 1
     when plan = 'business' then 5
     else staff_limit
   end,
   storage_limit_mb = case
-    when plan = 'free' then 0
-    when plan = 'starter' then 200
+    when plan = 'starter' then 0
+    when plan = 'pro' then 200
     when plan = 'business' then 1024
     else storage_limit_mb
   end;
@@ -146,12 +155,12 @@ declare
   v_staff_limit integer;
   v_storage_limit integer;
 begin
-  if p_plan = 'free' then
+  if p_plan = 'starter' then
     v_product_limit := 25;
     v_sales_limit := 50;
     v_staff_limit := 1;
     v_storage_limit := 0;
-  elsif p_plan = 'starter' then
+  elsif p_plan = 'pro' then
     v_product_limit := 500;
     v_sales_limit := 2000;
     v_staff_limit := 1;

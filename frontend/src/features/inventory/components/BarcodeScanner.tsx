@@ -55,11 +55,19 @@ export function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps) {
     return () => {
       cancelled = true;
       const scanner = scannerRef.current;
-      if (scanner) {
-        scanner
-          .stop()
+      scannerRef.current = null;
+
+      if (!scanner) return;
+
+      // See ImeiScanner.tsx for why this needs a try/catch, not just
+      // a .catch() on the promise — stop() can throw synchronously.
+      try {
+        const stopResult = scanner.stop();
+        Promise.resolve(stopResult)
           .then(() => scanner.clear())
           .catch(() => {});
+      } catch {
+        // Scanner was never actually running — nothing to stop.
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

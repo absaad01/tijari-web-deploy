@@ -20,6 +20,7 @@ export type SaleCartItem = {
   selling_price: number;
   imei1?: string;
   imei2?: string;
+  imei3?: string;
   colour?: string;
 };
 

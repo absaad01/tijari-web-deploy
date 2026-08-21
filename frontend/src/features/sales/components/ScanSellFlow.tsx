@@ -51,7 +51,9 @@ export function ScanSellFlow({
   const [customColour, setCustomColour] = useState("");
   const [sellingPrice, setSellingPrice] = useState(0);
   const [scannerOpen, setScannerOpen] = useState(false);
-  const [imei, setImei] = useState("");
+  // Up to 3 SIM slots. imeis[0] is required once scanning starts;
+  // 1 and 2 are optional (dual/triple-SIM feature phones).
+  const [imeis, setImeis] = useState<string[]>([]);
 
   const [state, formAction, isPending] = useActionState(
     createSaleAction,
@@ -70,6 +72,10 @@ export function ScanSellFlow({
 
   const effectiveColour = colour === "Other" ? customColour : colour;
   const canScan = Boolean(selectedProduct && effectiveColour.trim());
+  const nextSlotIndex = imeis.length; // 0, 1, or 2
+  const nextSlotLabel = ["IMEI (SIM 1)", "IMEI (SIM 2)", "IMEI (SIM 3)"][
+    nextSlotIndex
+  ];
 
   function pickProduct(product: SaleFormProduct) {
     setSelectedProduct(product);
@@ -81,8 +87,13 @@ export function ScanSellFlow({
     setColour("");
     setCustomColour("");
     setSellingPrice(0);
-    setImei("");
+    setImeis([]);
     setSearch("");
+  }
+
+  function handleScanConfirm(values: string[]) {
+    setImeis((current) => [...current, ...values].slice(0, 3));
+    setScannerOpen(false);
   }
 
   // --- Step 1: pick the phone ---
@@ -210,7 +221,21 @@ export function ScanSellFlow({
         />
       </div>
 
-      {!imei ? (
+      {imeis.length > 0 && (
+        <div className="mt-6 space-y-2">
+          {imeis.map((value, index) => (
+            <div
+              key={value}
+              className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-4"
+            >
+              <p className="text-xs text-slate-300">IMEI (SIM {index + 1})</p>
+              <p className="font-mono font-bold text-white">{value}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {imeis.length < 3 && (
         <button
           type="button"
           onClick={() => canScan && setScannerOpen(true)}
@@ -223,33 +248,30 @@ export function ScanSellFlow({
           }`}
         >
           <ScanLine size={18} />
-          Scan IMEI
+          {imeis.length === 0
+            ? "Scan IMEI"
+            : `Scan another SIM (${imeis.length}/3)`}
         </button>
-      ) : (
-        <div className="mt-6 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-4">
-          <p className="text-xs text-slate-300">IMEI</p>
-          <p className="font-mono font-bold text-white">{imei}</p>
-          <button
-            type="button"
-            onClick={() => setImei("")}
-            className="mt-2 text-xs font-bold text-slate-400 hover:text-white"
-          >
-            Rescan
-          </button>
-        </div>
+      )}
+
+      {imeis.length > 0 && imeis.length < 3 && (
+        <p className="mt-2 text-center text-xs text-slate-500">
+          Only {imeis.length} SIM{imeis.length > 1 ? "s" : ""} on this phone?
+          Scroll down to confirm the sale — scanning more is optional.
+        </p>
       )}
 
       {scannerOpen && (
         <ImeiScanner
-          onConfirm={(value) => {
-            setImei(value);
-            setScannerOpen(false);
-          }}
+          slotLabel={nextSlotLabel}
+          alreadyScanned={imeis}
+          allowMultiFill={imeis.length < 2}
+          onConfirm={handleScanConfirm}
           onClose={() => setScannerOpen(false)}
         />
       )}
 
-      {imei && (
+      {imeis.length > 0 && (
         <form action={formAction} className="mt-6 space-y-4">
           <input
             type="hidden"
@@ -259,7 +281,9 @@ export function ScanSellFlow({
                 product_id: selectedProduct.id,
                 quantity: 1,
                 selling_price: sellingPrice,
-                imei1: imei,
+                imei1: imeis[0],
+                imei2: imeis[1],
+                imei3: imeis[2],
                 colour: effectiveColour,
               },
             ])}
