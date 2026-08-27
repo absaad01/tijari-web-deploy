@@ -5,11 +5,126 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { normalizeNigerianPhone } from "@/lib/phone";
 import { logActivity, getActivityContext } from "@/services/activity.service";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export type SettingsActionState = {
   error?: string;
   message?: string;
 };
+
+const MAX_LOGO_BYTES = 2 * 1024 * 1024; // 2MB — generous for a logo that's
+// already been resized client-side before it gets here.
+const ALLOWED_LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
+
+export async function uploadLogoAction(
+  _prevState: SettingsActionState,
+  formData: FormData,
+): Promise<SettingsActionState> {
+  const { userId } = await requireUser();
+  const adminSupabase = createAdminClient();
+
+  const { data: profile } = await adminSupabase
+    .from("profiles")
+    .select("business_id")
+    .eq("id", userId)
+    .single();
+
+  const businessId = profile?.business_id as string | undefined;
+
+  if (!businessId) {
+    return { error: "Business workspace not found." };
+  }
+
+  const file = formData.get("logo");
+
+  if (!(file instanceof File) || file.size === 0) {
+    return { error: "Choose an image to upload." };
+  }
+
+  if (!ALLOWED_LOGO_TYPES.includes(file.type)) {
+    return { error: "Logo must be a PNG, JPEG, or WEBP image." };
+  }
+
+  if (file.size > MAX_LOGO_BYTES) {
+    return { error: "Logo must be under 2MB." };
+  }
+
+  const extension = file.type === "image/png" ? "png" : "jpg";
+  // Fixed filename per business (not a random name) so re-uploading
+  // always overwrites the same object instead of piling up orphaned
+  // files in storage every time someone changes their logo.
+  const path = `${businessId}/logo.${extension}`;
+
+  const { error: uploadError } = await adminSupabase.storage
+    .from("business-logos")
+    .upload(path, file, {
+      contentType: file.type,
+      upsert: true,
+    });
+
+  if (uploadError) {
+    return { error: `Upload failed: ${uploadError.message}` };
+  }
+
+  const {
+    data: { publicUrl },
+  } = adminSupabase.storage.from("business-logos").getPublicUrl(path);
+
+  // Cache-bust: same path every time means the same URL every time,
+  // which means the browser (and any CDN in front of Supabase Storage)
+  // may keep showing the old image after a re-upload unless the URL
+  // itself changes.
+  const cacheBustedUrl = `${publicUrl}?v=${Date.now()}`;
+
+  const { error: updateError } = await adminSupabase
+    .from("businesses")
+    .update({ logo_url: cacheBustedUrl })
+    .eq("id", businessId);
+
+  if (updateError) {
+    return { error: `Could not save logo: ${updateError.message}` };
+  }
+
+  revalidatePath("/dashboard", "layout");
+
+  return { message: "Logo updated." };
+}
+
+export async function removeLogoAction(): Promise<SettingsActionState> {
+  const { userId } = await requireUser();
+  const adminSupabase = createAdminClient();
+
+  const { data: profile } = await adminSupabase
+    .from("profiles")
+    .select("business_id")
+    .eq("id", userId)
+    .single();
+
+  const businessId = profile?.business_id as string | undefined;
+
+  if (!businessId) {
+    return { error: "Business workspace not found." };
+  }
+
+  const { error } = await adminSupabase
+    .from("businesses")
+    .update({ logo_url: null })
+    .eq("id", businessId);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  // Storage objects for both possible extensions — harmless if one
+  // doesn't exist, the API just reports it as already gone.
+  await adminSupabase.storage
+    .from("business-logos")
+    .remove([`${businessId}/logo.png`, `${businessId}/logo.jpg`]);
+
+  revalidatePath("/dashboard", "layout");
+
+  return { message: "Logo removed." };
+}
 
 const upgradeRequestSchema = z.object({
   plan: z.enum(["starter", "pro", "business"]),

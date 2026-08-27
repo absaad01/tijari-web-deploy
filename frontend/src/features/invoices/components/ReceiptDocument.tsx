@@ -38,8 +38,17 @@ export function ReceiptDocument({
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#10B981] text-sm font-black text-[#020617]">
-                TJ
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#10B981] text-sm font-black text-[#020617]">
+                {business.logo_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={business.logo_url}
+                    alt={business.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  "TJ"
+                )}
               </div>
               <div>
                 <h1 className="text-2xl font-black">{business.name}</h1>

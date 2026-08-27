@@ -16,6 +16,7 @@ type TrialInfo = {
 type DashboardShellProps = {
   businessName: string;
   plan: string;
+  logoUrl?: string | null;
   trialInfo?: TrialInfo;
   feedbackUrl?: string | null;
   children: React.ReactNode;
@@ -66,6 +67,7 @@ function getTrialMessage(daysLeft: number | null, plan: string) {
 export function DashboardShell({
   businessName,
   plan,
+  logoUrl,
   trialInfo,
   feedbackUrl,
   children,
@@ -99,8 +101,17 @@ export function DashboardShell({
             </button>
 
             <Link href="/dashboard" className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#10B981] text-sm font-black text-[#020617]">
-                TJ
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#10B981] text-sm font-black text-[#020617]">
+                {logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={logoUrl}
+                    alt={businessName}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  "TJ"
+                )}
               </div>
 
               <div className="min-w-0">
@@ -195,8 +206,17 @@ export function DashboardShell({
                 onClick={closeSidebar}
                 className="flex items-center gap-3"
               >
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#10B981] text-sm font-black text-[#020617]">
-                  TJ
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#10B981] text-sm font-black text-[#020617]">
+                  {logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={logoUrl}
+                      alt={businessName}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    "TJ"
+                  )}
                 </div>
 
                 <div>
