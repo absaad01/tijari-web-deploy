@@ -16,6 +16,7 @@ type TrialInfo = {
 type DashboardShellProps = {
   businessName: string;
   plan: string;
+  logoUrl?: string | null;
   trialInfo?: TrialInfo;
   feedbackUrl?: string | null;
   children: React.ReactNode;
@@ -50,17 +51,23 @@ function getDaysLeft(value?: string | null) {
   return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
 }
 
-function getTrialMessage(daysLeft: number | null) {
-  if (daysLeft === null) return "Your Starter trial is active.";
-  if (daysLeft <= 0) return "Your Starter trial has expired.";
-  if (daysLeft === 1) return "Your Starter trial ends tomorrow.";
+function capitalizePlan(plan: string) {
+  return plan.charAt(0).toUpperCase() + plan.slice(1);
+}
 
-  return `Your Starter trial has ${daysLeft} days left.`;
+function getTrialMessage(daysLeft: number | null, plan: string) {
+  const planLabel = capitalizePlan(plan);
+  if (daysLeft === null) return `Your ${planLabel} trial is active.`;
+  if (daysLeft <= 0) return `Your ${planLabel} trial has expired.`;
+  if (daysLeft === 1) return `Your ${planLabel} trial ends tomorrow.`;
+
+  return `Your ${planLabel} trial has ${daysLeft} days left.`;
 }
 
 export function DashboardShell({
   businessName,
   plan,
+  logoUrl,
   trialInfo,
   feedbackUrl,
   children,
@@ -94,8 +101,17 @@ export function DashboardShell({
             </button>
 
             <Link href="/dashboard" className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#10B981] text-sm font-black text-[#020617]">
-                TJ
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#10B981] text-sm font-black text-[#020617]">
+                {logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={logoUrl}
+                    alt={businessName}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  "TJ"
+                )}
               </div>
 
               <div className="min-w-0">
@@ -139,7 +155,7 @@ export function DashboardShell({
                   trialExpired ? "text-red-300" : "text-emerald-300"
                 }`}
               >
-                {getTrialMessage(daysLeft)}
+                {getTrialMessage(daysLeft, plan)}
               </p>
 
               <p className="mt-1 text-xs leading-5 text-slate-300">
@@ -190,8 +206,17 @@ export function DashboardShell({
                 onClick={closeSidebar}
                 className="flex items-center gap-3"
               >
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#10B981] text-sm font-black text-[#020617]">
-                  TJ
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#10B981] text-sm font-black text-[#020617]">
+                  {logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={logoUrl}
+                      alt={businessName}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    "TJ"
+                  )}
                 </div>
 
                 <div>

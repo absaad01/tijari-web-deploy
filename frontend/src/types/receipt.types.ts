@@ -30,4 +30,5 @@ export type ReceiptBusiness = {
   name: string;
   phone: string | null;
   address: string | null;
+  logo_url: string | null;
 };

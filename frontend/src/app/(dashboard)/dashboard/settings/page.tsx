@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { getStartOfCurrentMonthIso } from "@/services/subscription.service";
 import { SubscriptionOverview } from "@/features/subscription/components/SubscriptionOverview";
 import { BusinessProfileForm } from "@/features/settings/components/BusinessProfileForm";
+import { LogoUploadForm } from "@/features/settings/components/LogoUploadForm";
 import { DashboardPreferencesForm } from "@/features/settings/components/DashboardPreferencesForm";
 import type {
   BusinessSubscription,
@@ -31,7 +32,7 @@ export default async function SettingsPage() {
     ? await Promise.all([
         supabase
           .from("businesses")
-          .select("id, name, phone, address, plan")
+          .select("id, name, phone, address, plan, logo_url")
           .eq("id", businessId)
           .single(),
         supabase
@@ -123,6 +124,8 @@ export default async function SettingsPage() {
           usage.
         </p>
       </div>
+
+      <LogoUploadForm currentLogoUrl={business.logo_url ?? null} />
 
       <BusinessProfileForm
         profile={{

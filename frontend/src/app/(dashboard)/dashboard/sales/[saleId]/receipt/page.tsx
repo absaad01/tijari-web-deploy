@@ -33,7 +33,7 @@ export default async function SaleReceiptPage({
 
   const { data: business } = await supabase
     .from("businesses")
-    .select("id, name, phone, address")
+    .select("id, name, phone, address, logo_url")
     .eq("id", businessId)
     .single();
 

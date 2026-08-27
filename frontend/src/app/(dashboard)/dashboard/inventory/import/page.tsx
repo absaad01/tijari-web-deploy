@@ -32,10 +32,19 @@ export default function ImportProductsPage() {
         <h2 className="text-xl font-black text-white">Example CSV</h2>
 
         <pre className="mt-4 overflow-x-auto rounded-2xl bg-[#020617] p-4 text-sm leading-6 text-slate-300">
-          {`name,sku,description,quantity,cost_price,selling_price,low_stock_threshold
-            Samsung Charger,SAM-CHG-001,Fast charger,10,3500,5000,3
-            USB-C Cable,USB-C-001,Durable cable,25,800,1500,5`}
+          {`name,sku,description,category,phone_type,ram_gb,rom_gb,quantity,cost_price,selling_price,low_stock_threshold
+            Samsung Charger,SAM-CHG-001,Fast charger,other,,,,10,3500,5000,3
+            Tecno T601,TEC-T601,Feature phone,phone,feature,,,5,8000,12000,2
+            Infinix X680,INF-X680,Smartphone,phone,smartphone,4,64,3,45000,58000,2`}
         </pre>
+
+        <p className="mt-3 text-xs leading-6 text-slate-500">
+          category is &quot;phone&quot; or &quot;other&quot; (defaults to
+          other if left blank). If category is phone, phone_type must be
+          &quot;feature&quot; or &quot;smartphone&quot;. ram_gb and rom_gb are
+          only required when phone_type is smartphone — leave them blank
+          otherwise.
+        </p>
       </div>
     </section>
   );
