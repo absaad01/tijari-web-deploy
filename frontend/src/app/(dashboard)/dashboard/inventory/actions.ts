@@ -403,11 +403,51 @@ export async function importProductsAction(
         );
       }
 
+      const rawCategory = row.category?.trim().toLowerCase();
+      const category = rawCategory === "phone" ? "phone" : "other";
+
+      let phoneType: "feature" | "smartphone" | null = null;
+      let ramGb: number | null = null;
+      let romGb: number | null = null;
+
+      if (category === "phone") {
+        const rawPhoneType = row.phone_type?.trim().toLowerCase();
+
+        if (rawPhoneType !== "feature" && rawPhoneType !== "smartphone") {
+          throw new Error(
+            `Row ${rowNumber}: category is "phone", so phone_type must be "feature" or "smartphone".`,
+          );
+        }
+
+        phoneType = rawPhoneType;
+
+        if (phoneType === "smartphone") {
+          ramGb = Number(String(row.ram_gb ?? "").replace(/,/g, ""));
+          romGb = Number(String(row.rom_gb ?? "").replace(/,/g, ""));
+
+          if (!Number.isFinite(ramGb) || ramGb <= 0) {
+            throw new Error(
+              `Row ${rowNumber}: smartphones need a valid ram_gb value.`,
+            );
+          }
+
+          if (!Number.isFinite(romGb) || romGb <= 0) {
+            throw new Error(
+              `Row ${rowNumber}: smartphones need a valid rom_gb value.`,
+            );
+          }
+        }
+      }
+
       return {
         business_id: businessId,
         name,
         sku: row.sku?.trim() ? row.sku.trim().toUpperCase() : null,
         description: row.description?.trim() || null,
+        category,
+        phone_type: phoneType,
+        ram_gb: ramGb,
+        rom_gb: romGb,
         quantity,
         cost_price: costPrice,
         selling_price: sellingPrice,

@@ -48,8 +48,8 @@ export function ImportProductsForm() {
         <p className="text-sm font-black text-white">CSV columns</p>
 
         <p className="mt-2 wrap-break-word text-sm leading-6 text-slate-400">
-          name, sku, description, quantity, cost_price, selling_price,
-          low_stock_threshold
+          name, sku, description, category, phone_type, ram_gb, rom_gb,
+          quantity, cost_price, selling_price, low_stock_threshold
         </p>
       </div>
 

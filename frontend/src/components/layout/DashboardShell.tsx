@@ -50,12 +50,17 @@ function getDaysLeft(value?: string | null) {
   return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
 }
 
-function getTrialMessage(daysLeft: number | null) {
-  if (daysLeft === null) return "Your Starter trial is active.";
-  if (daysLeft <= 0) return "Your Starter trial has expired.";
-  if (daysLeft === 1) return "Your Starter trial ends tomorrow.";
+function capitalizePlan(plan: string) {
+  return plan.charAt(0).toUpperCase() + plan.slice(1);
+}
 
-  return `Your Starter trial has ${daysLeft} days left.`;
+function getTrialMessage(daysLeft: number | null, plan: string) {
+  const planLabel = capitalizePlan(plan);
+  if (daysLeft === null) return `Your ${planLabel} trial is active.`;
+  if (daysLeft <= 0) return `Your ${planLabel} trial has expired.`;
+  if (daysLeft === 1) return `Your ${planLabel} trial ends tomorrow.`;
+
+  return `Your ${planLabel} trial has ${daysLeft} days left.`;
 }
 
 export function DashboardShell({
@@ -139,7 +144,7 @@ export function DashboardShell({
                   trialExpired ? "text-red-300" : "text-emerald-300"
                 }`}
               >
-                {getTrialMessage(daysLeft)}
+                {getTrialMessage(daysLeft, plan)}
               </p>
 
               <p className="mt-1 text-xs leading-5 text-slate-300">
