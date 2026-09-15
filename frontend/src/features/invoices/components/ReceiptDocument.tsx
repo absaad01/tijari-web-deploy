@@ -33,7 +33,10 @@ export function ReceiptDocument({
   const documentTitle = sale.payment_status === "paid" ? "Receipt" : "Invoice";
 
   return (
-    <article className="receipt-print-area overflow-hidden rounded-3xl border border-white/10 bg-white text-[#0F172A] shadow-2xl">
+    <article
+      id="receipt-content"
+      className="receipt-print-area overflow-hidden rounded-3xl border border-white/10 bg-white text-[#0F172A] shadow-2xl"
+    >
       <div className="border-b border-slate-200 bg-[#0F172A] p-6 text-white print:bg-white print:text-black">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
           <div>
