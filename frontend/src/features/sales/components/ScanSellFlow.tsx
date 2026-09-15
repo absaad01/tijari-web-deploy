@@ -76,6 +76,10 @@ export function ScanSellFlow({
   const nextSlotLabel = ["IMEI (SIM 1)", "IMEI (SIM 2)", "IMEI (SIM 3)"][
     nextSlotIndex
   ];
+  const hasInvalidImei = imeis.some(
+    (value, index) =>
+      value.trim().length < 5 || imeis.indexOf(value) !== index,
+  );
 
   function pickProduct(product: SaleFormProduct) {
     setSelectedProduct(product);
@@ -223,15 +227,59 @@ export function ScanSellFlow({
 
       {imeis.length > 0 && (
         <div className="mt-6 space-y-2">
-          {imeis.map((value, index) => (
-            <div
-              key={value}
-              className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-4"
-            >
-              <p className="text-xs text-slate-300">IMEI (SIM {index + 1})</p>
-              <p className="font-mono font-bold text-white">{value}</p>
-            </div>
-          ))}
+          {imeis.map((value, index) => {
+            const isDuplicate =
+              imeis.filter((v) => v === value).length > 1;
+
+            return (
+              <div
+                key={index}
+                className={`rounded-xl border p-4 ${
+                  isDuplicate
+                    ? "border-red-400/40 bg-red-400/10"
+                    : "border-emerald-400/30 bg-emerald-400/10"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-slate-300">
+                    IMEI (SIM {index + 1})
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setImeis((current) =>
+                        current.filter((_, i) => i !== index),
+                      )
+                    }
+                    className="text-xs font-bold text-slate-500 transition hover:text-white"
+                  >
+                    Remove
+                  </button>
+                </div>
+
+                <input
+                  value={value}
+                  onChange={(event) => {
+                    const next = [...imeis];
+                    next[index] = event.target.value;
+                    setImeis(next);
+                  }}
+                  className="mt-1 w-full bg-transparent font-mono font-bold text-white outline-none"
+                />
+
+                {isDuplicate && (
+                  <p className="mt-1 text-xs text-red-300">
+                    Same as another SIM slot — fix before confirming.
+                  </p>
+                )}
+              </div>
+            );
+          })}
+
+          <p className="text-xs text-slate-500">
+            Double-check these match the phone — they print on the receipt
+            as proof of sale. Tap a value to correct a misread.
+          </p>
         </div>
       )}
 
@@ -314,7 +362,12 @@ export function ScanSellFlow({
 
           <button
             type="submit"
-            disabled={isPending}
+            disabled={isPending || hasInvalidImei}
+            title={
+              hasInvalidImei
+                ? "Fix the highlighted IMEI before confirming"
+                : undefined
+            }
             className="w-full rounded-xl bg-[#10B981] px-5 py-4 text-sm font-black text-[#020617] transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isPending ? "Recording sale..." : "Confirm Sale"}
